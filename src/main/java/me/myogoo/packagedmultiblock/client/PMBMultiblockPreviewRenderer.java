@@ -15,10 +15,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.debug.DebugRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -28,7 +25,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.client.NeoForgeRenderTypes;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import thelm.packagedauto.api.IPackageRecipeInfo;
@@ -38,12 +34,8 @@ import thelm.packagedauto.util.MiscHelper;
 import java.util.List;
 import java.util.Optional;
 
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 public final class PMBMultiblockPreviewRenderer {
-    private static final RenderType PREVIEW_RENDER_TYPE = NeoForgeRenderTypes.TRANSLUCENT_ON_PARTICLES_TARGET.get();
-
     private static boolean registered;
     private static ItemStack cachedPackage = ItemStack.EMPTY;
     private static ResourceLocation cachedDimension;
@@ -86,7 +78,7 @@ public final class PMBMultiblockPreviewRenderer {
         }
 
         BlockPos origin = getPreviewOrigin(minecraft, player);
-        renderPreview(minecraft, event.getPoseStack(), event.getCamera(), minecraft.renderBuffers().bufferSource(), level, origin,
+        renderPreview(event.getPoseStack(), event.getCamera(), minecraft.renderBuffers().bufferSource(), level, origin,
                 PMBPlacementRotation.getClientQuarterTurns(), multiblock.getStructure(level));
     }
 
@@ -135,134 +127,32 @@ public final class PMBMultiblockPreviewRenderer {
         return player.blockPosition().relative(player.getDirection(), 2);
     }
 
-    private static void renderPreview(Minecraft minecraft, PoseStack poseStack, Camera camera, MultiBufferSource.BufferSource bufferSource,
+    private static void renderPreview(PoseStack poseStack, Camera camera, MultiBufferSource.BufferSource bufferSource,
                                       ClientLevel level, BlockPos origin, int quarterTurns,
                                       List<StructureTemplate.StructureBlockInfo> structure) {
-        BlockRenderDispatcher blockRenderer = minecraft.getBlockRenderer();
         VertexConsumer lineBuffer = bufferSource.getBuffer(RenderType.lines());
         for (StructureTemplate.StructureBlockInfo info : structure) {
             BlockState originalState = info.state();
             if (originalState.isAir() || originalState.is(Blocks.STRUCTURE_VOID)) {
                 continue;
             }
-            BlockState state = PMBPlacementRotation.rotateState(originalState, quarterTurns);
 
             BlockPos placePos = origin.offset(PMBPlacementRotation.rotatePos(info.pos(), quarterTurns));
             BlockState existing = level.getBlockState(placePos);
             boolean blocked = !existing.canBeReplaced();
-            float modelRed = blocked ? 1.0F : 1.0F;
-            float modelGreen = blocked ? 0.18F : 1.0F;
-            float modelBlue = blocked ? 0.12F : 1.0F;
-            float overlayRed = blocked ? 1.0F : 0.35F;
-            float overlayGreen = blocked ? 0.18F : 0.85F;
-            float overlayBlue = blocked ? 0.12F : 1.0F;
-            float modelAlpha = blocked ? 0.42F : 0.34F;
-            float fillAlpha = blocked ? 0.24F : 0.10F;
-
-            poseStack.pushPose();
-            poseStack.translate(
-                    placePos.getX() - camera.getPosition().x,
-                    placePos.getY() - camera.getPosition().y,
-                    placePos.getZ() - camera.getPosition().z);
-            blockRenderer.renderSingleBlock(
-                    state,
-                    poseStack,
-                    new PreviewBufferSource(bufferSource, PREVIEW_RENDER_TYPE, modelRed, modelGreen, modelBlue, modelAlpha),
-                    LevelRenderer.getLightColor(level, placePos),
-                    OverlayTexture.NO_OVERLAY,
-                    net.neoforged.neoforge.client.model.data.ModelData.EMPTY,
-                    PREVIEW_RENDER_TYPE);
-            poseStack.popPose();
+            float red = blocked ? 1.0F : 0.25F;
+            float green = blocked ? 0.16F : 0.85F;
+            float blue = blocked ? 0.10F : 1.0F;
+            float fillAlpha = blocked ? 0.36F : 0.22F;
+            float lineAlpha = blocked ? 0.95F : 0.48F;
 
             AABB box = new AABB(placePos)
                     .move(-camera.getPosition().x, -camera.getPosition().y, -camera.getPosition().z)
-                    .inflate(0.002D);
-            DebugRenderer.renderFilledBox(poseStack, bufferSource, box, overlayRed, overlayGreen, overlayBlue, fillAlpha);
-            LevelRenderer.renderLineBox(poseStack, lineBuffer, box, overlayRed, overlayGreen, overlayBlue, blocked ? 1.0F : 0.75F);
+                    .inflate(0.003D);
+            DebugRenderer.renderFilledBox(poseStack, bufferSource, box, red, green, blue, fillAlpha);
+            LevelRenderer.renderLineBox(poseStack, lineBuffer, box, red, green, blue, lineAlpha);
         }
-        bufferSource.endBatch(PREVIEW_RENDER_TYPE);
         bufferSource.endBatch(RenderType.debugFilledBox());
         bufferSource.endBatch(RenderType.lines());
-    }
-
-    private record PreviewBufferSource(MultiBufferSource parent, RenderType previewRenderType, float red, float green, float blue, float alpha) implements MultiBufferSource {
-        @Override
-        public VertexConsumer getBuffer(RenderType renderType) {
-            return new PreviewVertexConsumer(parent.getBuffer(previewRenderType), red, green, blue, alpha);
-        }
-    }
-
-    private record PreviewVertexConsumer(VertexConsumer delegate, float red, float green, float blue, float alpha) implements VertexConsumer {
-        @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            return delegate.addVertex(x, y, z);
-        }
-
-        @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            return delegate.setColor(scaleColor(red, this.red), scaleColor(green, this.green), scaleColor(blue, this.blue), scaleColor(alpha, this.alpha));
-        }
-
-        @Override
-        public VertexConsumer setUv(float u, float v) {
-            return delegate.setUv(u, v);
-        }
-
-        @Override
-        public VertexConsumer setUv1(int u, int v) {
-            return delegate.setUv1(u, v);
-        }
-
-        @Override
-        public VertexConsumer setUv2(int u, int v) {
-            return delegate.setUv2(u, v);
-        }
-
-        @Override
-        public VertexConsumer setNormal(float normalX, float normalY, float normalZ) {
-            return delegate.setNormal(normalX, normalY, normalZ);
-        }
-
-        @Override
-        public void addVertex(float x, float y, float z, int color, float u, float v, int packedOverlay,
-                              int packedLight, float normalX, float normalY, float normalZ) {
-            VertexConsumer.super.addVertex(x, y, z, color, u, v, packedOverlay, packedLight, normalX, normalY, normalZ);
-        }
-
-        @Override
-        public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue,
-                                float alpha, int[] lightmap, int packedOverlay, boolean readAlpha) {
-            delegate.putBulkData(pose, quad, brightness, red * this.red, green * this.green, blue * this.blue,
-                    alpha * this.alpha, lightmap, packedOverlay, readAlpha);
-        }
-
-        @Override
-        public VertexConsumer addVertex(Vector3f pos) {
-            return VertexConsumer.super.addVertex(pos);
-        }
-
-        @Override
-        public VertexConsumer addVertex(PoseStack.Pose pose, Vector3f pos) {
-            return VertexConsumer.super.addVertex(pose, pos);
-        }
-
-        @Override
-        public VertexConsumer addVertex(PoseStack.Pose pose, float x, float y, float z) {
-            return VertexConsumer.super.addVertex(pose, x, y, z);
-        }
-
-        @Override
-        public VertexConsumer addVertex(Matrix4f pose, float x, float y, float z) {
-            return VertexConsumer.super.addVertex(pose, x, y, z);
-        }
-
-        @Override
-        public VertexConsumer setNormal(PoseStack.Pose pose, float normalX, float normalY, float normalZ) {
-            return VertexConsumer.super.setNormal(pose, normalX, normalY, normalZ);
-        }
-
-        private static int scaleColor(int value, float scale) {
-            return Math.clamp((int)(value * scale), 0, 255);
-        }
     }
 }
