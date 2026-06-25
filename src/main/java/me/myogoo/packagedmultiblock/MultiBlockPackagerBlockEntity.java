@@ -39,6 +39,8 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
     public static int energyUsage = PackagerBlockEntity.energyUsage;
 
     private boolean converting;
+    private boolean receivingNetworkPackages;
+    private IPackageRecipeInfo networkRecipe;
 
     public MultiBlockPackagerBlockEntity(BlockPos pos, BlockState state) {
         super(PMBBlockEntities.MULTIBLOCK_PACKAGER.get(), pos, state);
@@ -68,7 +70,7 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
     }
 
     public void tryConvert() {
-        if (converting || level == null || level.isClientSide) {
+        if (converting || receivingNetworkPackages || level == null || level.isClientSide) {
             return;
         }
 
@@ -100,6 +102,7 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
                 itemHandler.setStackInSlot(slot, packageStack.isEmpty() ? ItemStack.EMPTY : packageStack);
             }
             energyStorage.extractEnergy(energyUsage, false);
+            networkRecipe = null;
             setChanged();
         }
         finally {
@@ -194,6 +197,61 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
         return remainder;
     }
 
+    public boolean acceptNetworkPackages(IPackageRecipeInfo recipe, List<ItemStack> packageStacks) {
+        if (!isMultiblockRecipe(recipe) || packageStacks.isEmpty() || !canAcceptAll(packageStacks)) {
+            return false;
+        }
+        networkRecipe = recipe;
+        receivingNetworkPackages = true;
+        try {
+            for (ItemStack stack : packageStacks) {
+                ItemStack remainder = insertInputPackage(stack.copy(), false);
+                if (!remainder.isEmpty()) {
+                    return false;
+                }
+            }
+        }
+        finally {
+            receivingNetworkPackages = false;
+        }
+        tryConvert();
+        setChanged();
+        return true;
+    }
+
+    private boolean canAcceptAll(List<ItemStack> packageStacks) {
+        List<ItemStack> slots = new ArrayList<>(INPUT_COUNT);
+        for (int slot = INPUT_START; slot < INPUT_START + INPUT_COUNT; ++slot) {
+            slots.add(itemHandler.getStackInSlot(slot).copy());
+        }
+        for (ItemStack stack : packageStacks) {
+            if (!insertIntoSimulatedSlots(slots, stack.copy()).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private ItemStack insertIntoSimulatedSlots(List<ItemStack> slots, ItemStack stack) {
+        for (int index = 0; index < slots.size() && !stack.isEmpty(); ++index) {
+            ItemStack slotStack = slots.get(index);
+            int slotLimit = Math.min(stack.getMaxStackSize(), itemHandler.getSlotLimit(INPUT_START + index));
+            if (slotStack.isEmpty()) {
+                int moved = Math.min(stack.getCount(), slotLimit);
+                ItemStack movedStack = stack.copy();
+                movedStack.setCount(moved);
+                slots.set(index, movedStack);
+                stack.shrink(moved);
+            }
+            else if (ItemStack.isSameItemSameComponents(slotStack, stack) && slotStack.getCount() < slotLimit) {
+                int moved = Math.min(stack.getCount(), slotLimit - slotStack.getCount());
+                slotStack.grow(moved);
+                stack.shrink(moved);
+            }
+        }
+        return stack;
+    }
+
     private Optional<RecipeSelection> getRecipeSelection() {
         for (IPackageRecipeInfo holderRecipe : getAvailableHolderRecipes()) {
             if (!isMultiblockRecipe(holderRecipe)) {
@@ -240,16 +298,21 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
     }
 
     protected List<IPackageRecipeInfo> getAvailableHolderRecipes() {
+        List<IPackageRecipeInfo> recipes = new ArrayList<>();
+        if (isMultiblockRecipe(networkRecipe)) {
+            recipes.add(networkRecipe);
+        }
+
         ItemStack ownHolder = itemHandler.getStackInSlot(HOLDER_SLOT);
         List<IPackageRecipeInfo> ownRecipes = getHolderRecipes(ownHolder);
         if (!ownRecipes.isEmpty()) {
-            return ownRecipes;
+            recipes.addAll(ownRecipes);
+            return recipes;
         }
         if (level == null) {
-            return List.of();
+            return recipes;
         }
 
-        List<IPackageRecipeInfo> recipes = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(worldPosition.offset(-1, -1, -1), worldPosition.offset(1, 1, 1))) {
             BlockEntity neighbor = level.getBlockEntity(pos);
             ItemStack holderStack = ItemStack.EMPTY;

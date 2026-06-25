@@ -6,6 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import thelm.packagedauto.api.IPackageRecipeInfo;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +38,19 @@ public final class PMBPackageTransferHelper {
             ItemStack movedRemainder = packager.insertInputPackage(output.copy(), false);
             source.setStackInSlot(outputSlot, movedRemainder);
             return movedRemainder.isEmpty();
+        }
+        return false;
+    }
+
+    public static boolean movePackagesToAdjacentMultiBlockPackager(Level level, BlockPos sourcePos, IPackageRecipeInfo recipe, List<ItemStack> stacks) {
+        if (level == null || stacks.isEmpty()) {
+            return false;
+        }
+        for (Direction direction : Direction.values()) {
+            BlockEntity neighbor = level.getBlockEntity(sourcePos.relative(direction));
+            if (neighbor instanceof MultiBlockPackagerBlockEntity packager && packager.acceptNetworkPackages(recipe, stacks)) {
+                return true;
+            }
         }
         return false;
     }
