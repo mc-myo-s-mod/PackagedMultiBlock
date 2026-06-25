@@ -1,0 +1,330 @@
+package me.myogoo.packagedmultiblock;
+
+import blusunrize.immersiveengineering.api.multiblocks.MultiblockHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.items.IItemHandler;
+import thelm.packagedauto.api.IPackageRecipeInfo;
+import thelm.packagedauto.block.entity.BaseBlockEntity;
+import thelm.packagedauto.block.entity.PackagerBlockEntity;
+import thelm.packagedauto.block.entity.PackagerExtensionBlockEntity;
+import thelm.packagedauto.component.PackagedAutoDataComponents;
+import thelm.packagedauto.energy.EnergyStorage;
+import thelm.packagedauto.item.PackagedAutoItems;
+import thelm.packagedauto.util.MiscHelper;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
+    public static final int INPUT_START = 0;
+    public static final int INPUT_COUNT = 9;
+    public static final int OUTPUT_SLOT = 9;
+    public static final int HOLDER_SLOT = 10;
+
+    public static int energyCapacity = PackagerBlockEntity.energyCapacity;
+    public static int energyUsage = PackagerBlockEntity.energyUsage;
+
+    private boolean converting;
+
+    public MultiBlockPackagerBlockEntity(BlockPos pos, BlockState state) {
+        super(PMBBlockEntities.MULTIBLOCK_PACKAGER.get(), pos, state);
+        setItemHandler(new MultiBlockPackagerItemHandler(this));
+        setEnergyStorage(new EnergyStorage(this, energyCapacity));
+    }
+
+    @Override
+    protected Component getDefaultName() {
+        return Component.translatable("block.packagedmultiblock.multiblock_packager");
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+        return new MultiBlockPackagerMenu(id, inventory, this);
+    }
+
+    @Override
+    public void tick() {
+        if (level != null && !level.isClientSide) {
+            chargeFromAdjacentPackagers();
+            pullFromAdjacentPackagers();
+            pullFromNetwork();
+            tryConvert();
+            energyStorage.updateIfChanged();
+        }
+    }
+
+    public void tryConvert() {
+        if (converting || level == null || level.isClientSide) {
+            return;
+        }
+
+        RecipeSelection selection = getRecipeSelection().orElse(null);
+        if (selection == null || energyStorage.getEnergyStored() < energyUsage) {
+            return;
+        }
+
+        ItemStack result = PMBPackageItem.makePackage(selection.recipe(), 0, selection.multiblockId());
+        ItemStack output = itemHandler.getStackInSlot(OUTPUT_SLOT);
+        if (!output.isEmpty()) {
+            if (!ItemStack.isSameItemSameComponents(output, result) || output.getCount() >= output.getMaxStackSize()) {
+                return;
+            }
+        }
+
+        converting = true;
+        try {
+            if (output.isEmpty()) {
+                itemHandler.setStackInSlot(OUTPUT_SLOT, result);
+            }
+            else {
+                output.grow(1);
+                itemHandler.setStackInSlot(OUTPUT_SLOT, output);
+            }
+            for (int slot : selection.inputSlots()) {
+                ItemStack packageStack = itemHandler.getStackInSlot(slot);
+                packageStack.shrink(1);
+                itemHandler.setStackInSlot(slot, packageStack.isEmpty() ? ItemStack.EMPTY : packageStack);
+            }
+            energyStorage.extractEnergy(energyUsage, false);
+            setChanged();
+        }
+        finally {
+            converting = false;
+        }
+    }
+
+    protected void pullFromNetwork() {
+    }
+
+    private void chargeFromAdjacentPackagers() {
+        if (level == null) {
+            return;
+        }
+        int request = Math.min(
+                energyStorage.getMaxReceive(),
+                energyStorage.getMaxEnergyStored() - energyStorage.getEnergyStored());
+        if (request <= 0) {
+            return;
+        }
+
+        for (Direction direction : Direction.values()) {
+            BlockPos neighborPos = worldPosition.relative(direction);
+            BlockEntity neighbor = level.getBlockEntity(neighborPos);
+            if (!(neighbor instanceof PackagerBlockEntity || neighbor instanceof PackagerExtensionBlockEntity)) {
+                continue;
+            }
+
+            IEnergyStorage source = level.getCapability(Capabilities.EnergyStorage.BLOCK, neighborPos, direction.getOpposite());
+            if (source == null || !source.canExtract()) {
+                continue;
+            }
+
+            int extractable = source.extractEnergy(request, true);
+            int receivable = energyStorage.receiveEnergy(extractable, true);
+            if (receivable <= 0) {
+                continue;
+            }
+
+            int extracted = source.extractEnergy(receivable, false);
+            if (extracted > 0) {
+                energyStorage.receiveEnergy(extracted, false);
+                setChanged();
+                return;
+            }
+        }
+    }
+
+    private void pullFromAdjacentPackagers() {
+        if (level == null) {
+            return;
+        }
+
+        for (Direction direction : Direction.values()) {
+            BlockPos neighborPos = worldPosition.relative(direction);
+            BlockEntity neighbor = level.getBlockEntity(neighborPos);
+            if (!(neighbor instanceof PackagerBlockEntity || neighbor instanceof PackagerExtensionBlockEntity)) {
+                continue;
+            }
+
+            IItemHandler source = level.getCapability(Capabilities.ItemHandler.BLOCK, neighborPos, direction.getOpposite());
+            if (source == null || source.getSlots() <= OUTPUT_SLOT) {
+                continue;
+            }
+
+            ItemStack simulated = source.extractItem(OUTPUT_SLOT, 1, true);
+            if (simulated.isEmpty() || getValidMultiblockRecipe(simulated).isEmpty()) {
+                continue;
+            }
+
+            if (!canInsertInputPackage(simulated)) {
+                continue;
+            }
+
+            ItemStack extracted = source.extractItem(OUTPUT_SLOT, 1, false);
+            if (!extracted.isEmpty()) {
+                insertInputPackage(extracted, false);
+            }
+            return;
+        }
+    }
+
+    private boolean canInsertInputPackage(ItemStack stack) {
+        return insertInputPackage(stack.copy(), true).getCount() < stack.getCount();
+    }
+
+    ItemStack insertInputPackage(ItemStack stack, boolean simulate) {
+        ItemStack remainder = stack;
+        for (int slot = INPUT_START; slot < INPUT_START + INPUT_COUNT && !remainder.isEmpty(); ++slot) {
+            remainder = itemHandler.insertItem(slot, remainder, simulate);
+        }
+        return remainder;
+    }
+
+    private Optional<RecipeSelection> getRecipeSelection() {
+        for (IPackageRecipeInfo holderRecipe : getAvailableHolderRecipes()) {
+            if (!isMultiblockRecipe(holderRecipe)) {
+                continue;
+            }
+            Optional<ResourceLocation> multiblockId = resolveMultiblockId(level, holderRecipe);
+            Optional<int[]> inputSlots = findInputSlots(holderRecipe);
+            if (inputSlots.isPresent()) {
+                return Optional.of(new RecipeSelection(holderRecipe, inputSlots.get(), multiblockId.orElse(null)));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Optional<int[]> findInputSlots(IPackageRecipeInfo recipe) {
+        int requiredPackages = recipe.getPatterns().size();
+        if (requiredPackages <= 0 || requiredPackages > INPUT_COUNT) {
+            return Optional.empty();
+        }
+
+        int[] slots = new int[requiredPackages];
+        Arrays.fill(slots, -1);
+        boolean[] used = new boolean[INPUT_COUNT];
+        for (int packageIndex = 0; packageIndex < requiredPackages; ++packageIndex) {
+            for (int slot = INPUT_START; slot < INPUT_START + INPUT_COUNT; ++slot) {
+                int usedIndex = slot - INPUT_START;
+                if (used[usedIndex]) {
+                    continue;
+                }
+                ItemStack stack = itemHandler.getStackInSlot(slot);
+                IPackageRecipeInfo inputRecipe = getValidMultiblockRecipe(stack).orElse(null);
+                Integer inputIndex = stack.get(PackagedAutoDataComponents.PACKAGE_INDEX);
+                if (inputRecipe != null && inputRecipe.equals(recipe) && inputIndex != null && inputIndex == packageIndex) {
+                    slots[packageIndex] = slot;
+                    used[usedIndex] = true;
+                    break;
+                }
+            }
+            if (slots[packageIndex] == -1) {
+                return Optional.empty();
+            }
+        }
+        return Optional.of(slots);
+    }
+
+    protected List<IPackageRecipeInfo> getAvailableHolderRecipes() {
+        ItemStack ownHolder = itemHandler.getStackInSlot(HOLDER_SLOT);
+        List<IPackageRecipeInfo> ownRecipes = getHolderRecipes(ownHolder);
+        if (!ownRecipes.isEmpty()) {
+            return ownRecipes;
+        }
+        if (level == null) {
+            return List.of();
+        }
+
+        List<IPackageRecipeInfo> recipes = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(worldPosition.offset(-1, -1, -1), worldPosition.offset(1, 1, 1))) {
+            BlockEntity neighbor = level.getBlockEntity(pos);
+            ItemStack holderStack = ItemStack.EMPTY;
+            if (neighbor instanceof PackagerBlockEntity packager) {
+                holderStack = packager.getItemHandler().getStackInSlot(HOLDER_SLOT);
+            }
+            else if (neighbor instanceof PackagerExtensionBlockEntity extension) {
+                holderStack = extension.listStackItemHandler.getStackInSlot(0);
+            }
+            recipes.addAll(getHolderRecipes(holderStack));
+        }
+        return recipes;
+    }
+
+    private List<IPackageRecipeInfo> getHolderRecipes(ItemStack holderStack) {
+        if (holderStack.isEmpty()) {
+            return List.of();
+        }
+        if (holderStack.has(PackagedAutoDataComponents.RECIPE_LIST)) {
+            return holderStack.get(PackagedAutoDataComponents.RECIPE_LIST);
+        }
+        IPackageRecipeInfo recipe = getValidMultiblockRecipe(holderStack).orElse(null);
+        return recipe == null ? List.of() : List.of(recipe);
+    }
+
+    public static Optional<ResourceLocation> resolveMultiblockId(net.minecraft.world.level.Level level, IPackageRecipeInfo recipe) {
+        for (ItemStack output : recipe.getOutputs()) {
+            if (output.isEmpty()) {
+                continue;
+            }
+            Optional<ResourceLocation> modularMachine = ModularMachineryHelper.findMachineByOutput(output);
+            if (modularMachine.isPresent()) {
+                return modularMachine;
+            }
+            Item item = output.getItem();
+            for (PMBMultiblockItems.Definition definition : PMBMultiblockItems.DEFINITIONS) {
+                var holder = PMBMultiblockItems.MULTIBLOCK_ITEMS.get(definition.itemName());
+                if (holder != null && item == holder.get()) {
+                    return Optional.of(definition.multiblockId());
+                }
+            }
+        }
+        return IERecipeHelper.findMatchingMultiblock(level, recipe.getInputs())
+                .map(MultiblockHandler.IMultiblock::getUniqueName)
+                .or(() -> ModularMachineryHelper.findMatchingMachine(recipe.getInputs()));
+    }
+
+    public int getScaledEnergy(int scale) {
+        if (energyStorage.getMaxEnergyStored() <= 0) {
+            return 0;
+        }
+        return Math.min(scale * energyStorage.getEnergyStored() / energyStorage.getMaxEnergyStored(), scale);
+    }
+
+    public static Optional<IPackageRecipeInfo> getValidMultiblockRecipe(ItemStack stack) {
+        if (stack.isEmpty() || !stack.is(PackagedAutoItems.PACKAGE) || !MiscHelper.INSTANCE.isPackage(stack)) {
+            return Optional.empty();
+        }
+        IPackageRecipeInfo recipe = stack.get(PackagedAutoDataComponents.RECIPE);
+        return isMultiblockRecipe(recipe) ? Optional.of(recipe) : Optional.empty();
+    }
+
+    public static boolean isValidRecipeHolder(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        if (stack.is(PackagedAutoItems.RECIPE_HOLDER) && stack.has(PackagedAutoDataComponents.RECIPE_LIST)) {
+            return stack.get(PackagedAutoDataComponents.RECIPE_LIST).stream().anyMatch(MultiBlockPackagerBlockEntity::isMultiblockRecipe);
+        }
+        return getValidMultiblockRecipe(stack).isPresent();
+    }
+
+    protected static boolean isMultiblockRecipe(IPackageRecipeInfo recipe) {
+        return recipe != null && MultiBlockPackageRecipeType.NAME.equals(recipe.getRecipeType().getName());
+    }
+
+    private record RecipeSelection(IPackageRecipeInfo recipe, int[] inputSlots, ResourceLocation multiblockId) {}
+}

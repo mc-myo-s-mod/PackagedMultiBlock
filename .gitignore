@@ -1,0 +1,22 @@
+# Gradle / build outputs
+.gradle/
+build/
+out/
+run/
+runs/
+
+# IDE / OS noise
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs and local crash/runtime files
+logs/
+crash-reports/
+*.log
+
+# Packaged artifacts
+*.jar
+*.jar.original
