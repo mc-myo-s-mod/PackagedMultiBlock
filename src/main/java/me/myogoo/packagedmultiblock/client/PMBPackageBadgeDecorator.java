@@ -14,7 +14,7 @@ public final class PMBPackageBadgeDecorator implements IItemDecorator {
         ItemStack badge = PackagedAutoItems.PACKAGE.toStack();
 
         guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(xOffset, yOffset, 250.0F);
+        guiGraphics.pose().translate(xOffset + 8.0F, yOffset, 0.0F);
         guiGraphics.pose().scale(BADGE_SCALE, BADGE_SCALE, 1.0F);
         guiGraphics.renderFakeItem(badge, 0, 0);
         guiGraphics.pose().popPose();
