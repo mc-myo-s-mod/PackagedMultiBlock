@@ -40,11 +40,14 @@
   "tooltip.packagedmultiblock.package.display": "Encoded display: %s",
   "tooltip.packagedmultiblock.package.recipe": "Recipe: %s / package %s",
   "tooltip.packagedmultiblock.package.use": "Right-click to place the matching multiblock structure.",
-  "tooltip.packagedmultiblock.package.preview": "Hold to preview the placement footprint; red blocks are obstructed.",
+  "tooltip.packagedmultiblock.package.preview": "Hold to preview the placement footprint; press R to rotate; red blocks are obstructed.",
   "tooltip.packagedmultiblock.package.bundle": "No placeable structure was found; this package is an item bundle.",
   "tooltip.packagedmultiblock.package.unpack": "Sneak-right-click to unpack the original package items.",
   "tooltip.packagedmultiblock.package.empty": "Use a PackagedAuto package on a MultiBlock Packager to create this.",
   "message.packagedmultiblock.converted": "Converted to %s.",
   "message.packagedmultiblock.invalid_package": "This package is missing valid multiblock data.",
-  "message.packagedmultiblock.no_matching_multiblock": "No matching Immersive Engineering multiblock was found for this package."
+  "message.packagedmultiblock.no_matching_multiblock": "No matching Immersive Engineering multiblock was found for this package.",
+  "message.packagedmultiblock.rotation": "PMB package rotation: %s°",
+  "key.categories.packagedmultiblock": "Packaged MultiBlock",
+  "key.packagedmultiblock.rotate_package": "Rotate PMB package preview"
 }

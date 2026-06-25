@@ -40,11 +40,14 @@
   "tooltip.packagedmultiblock.package.display": "인코딩 표시: %s",
   "tooltip.packagedmultiblock.package.recipe": "레시피: %s / 패키지 %s",
   "tooltip.packagedmultiblock.package.use": "우클릭하면 일치하는 멀티블럭 구조를 배치합니다.",
-  "tooltip.packagedmultiblock.package.preview": "들고 있으면 배치될 영역을 미리 보여줍니다. 빨간 블럭은 막힌 위치입니다.",
+  "tooltip.packagedmultiblock.package.preview": "들고 있으면 배치될 영역을 미리 보여줍니다. R키로 회전할 수 있고, 빨간 블럭은 막힌 위치입니다.",
   "tooltip.packagedmultiblock.package.bundle": "배치할 구조물을 찾지 못했습니다. 이 패키지는 아이템 묶음으로만 동작합니다.",
   "tooltip.packagedmultiblock.package.unpack": "쉬프트 우클릭하면 원래 패키지 재료 아이템으로 풉니다.",
   "tooltip.packagedmultiblock.package.empty": "PackagedAuto 패키지를 MultiBlock Packager에 사용해 생성하세요.",
   "message.packagedmultiblock.converted": "%s로 변환했습니다.",
   "message.packagedmultiblock.invalid_package": "이 패키지에 올바른 멀티블럭 데이터가 없습니다.",
-  "message.packagedmultiblock.no_matching_multiblock": "이 패키지와 일치하는 Immersive Engineering 멀티블럭을 찾지 못했습니다."
+  "message.packagedmultiblock.no_matching_multiblock": "이 패키지와 일치하는 Immersive Engineering 멀티블럭을 찾지 못했습니다.",
+  "message.packagedmultiblock.rotation": "PMB 패키지 회전: %s°",
+  "key.categories.packagedmultiblock": "Packaged MultiBlock",
+  "key.packagedmultiblock.rotate_package": "PMB 패키지 프리뷰 회전"
 }

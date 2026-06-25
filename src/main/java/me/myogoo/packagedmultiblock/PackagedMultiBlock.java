@@ -1,10 +1,12 @@
 package me.myogoo.packagedmultiblock;
 
 import com.mojang.logging.LogUtils;
+import me.myogoo.packagedmultiblock.network.SetPlacementRotationPacket;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.slf4j.Logger;
 import thelm.packagedauto.api.PackagedAutoApi;
 
@@ -26,6 +28,12 @@ public final class PackagedMultiBlock {
         }
         PackagedAutoPackageInteractionHandler.register();
         modBus.addListener(this::commonSetup);
+        modBus.addListener(this::registerPayloads);
+    }
+
+    private void registerPayloads(RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("1");
+        registrar.playToServer(SetPlacementRotationPacket.TYPE, SetPlacementRotationPacket.STREAM_CODEC, SetPlacementRotationPacket::handle);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

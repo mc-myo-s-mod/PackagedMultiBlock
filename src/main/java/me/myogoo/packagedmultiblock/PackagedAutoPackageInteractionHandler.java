@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import thelm.packagedauto.api.IPackageRecipeInfo;
 import thelm.packagedauto.component.PackagedAutoDataComponents;
@@ -32,6 +33,11 @@ public final class PackagedAutoPackageInteractionHandler {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(PackagedAutoPackageInteractionHandler::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(PackagedAutoPackageInteractionHandler::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(PackagedAutoPackageInteractionHandler::onPlayerLoggedOut);
+    }
+
+    private static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        PMBPlacementRotation.clearServer(event.getEntity());
     }
 
     private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
@@ -51,7 +57,8 @@ public final class PackagedAutoPackageInteractionHandler {
             return;
         }
 
-        InteractionResult result = openPmbPackage(serverLevel, player, stack, clickedPos.relative(event.getFace()), recipe);
+        InteractionResult result = openPmbPackage(serverLevel, player, stack, clickedPos.relative(event.getFace()), recipe,
+                PMBPlacementRotation.getServerQuarterTurns(player));
         event.setCancellationResult(result);
         event.setCanceled(result != InteractionResult.PASS);
     }
@@ -71,7 +78,8 @@ public final class PackagedAutoPackageInteractionHandler {
             return;
         }
         BlockPos origin = player.blockPosition().relative(player.getDirection(), 2);
-        InteractionResult result = openPmbPackage(serverLevel, player, stack, origin, recipe);
+        InteractionResult result = openPmbPackage(serverLevel, player, stack, origin, recipe,
+                PMBPlacementRotation.getServerQuarterTurns(player));
         event.setCancellationResult(result);
         event.setCanceled(result != InteractionResult.PASS);
     }
@@ -91,7 +99,8 @@ public final class PackagedAutoPackageInteractionHandler {
         return Optional.of(recipe);
     }
 
-    private static InteractionResult openPmbPackage(ServerLevel level, Player player, ItemStack packageStack, BlockPos origin, IPackageRecipeInfo recipe) {
+    private static InteractionResult openPmbPackage(ServerLevel level, Player player, ItemStack packageStack, BlockPos origin,
+                                                    IPackageRecipeInfo recipe, int quarterTurns) {
         ResourceLocation multiblockId = packageStack.get(PMBDataComponents.MULTIBLOCK_ID.get());
         if (multiblockId != null && player instanceof ServerPlayer serverPlayer
                 && ModularMachineryHelper.placeMachine(multiblockId, level, serverPlayer, origin)) {
@@ -103,7 +112,7 @@ public final class PackagedAutoPackageInteractionHandler {
 
         MultiblockHandler.IMultiblock multiblock = getPmbMultiblock(level, packageStack, recipe).orElse(null);
         if (multiblock != null) {
-            Optional<BlockPos> blocked = findBlockedPosition(level, multiblock, origin);
+            Optional<BlockPos> blocked = findBlockedPosition(level, multiblock, origin, quarterTurns);
             if (blocked.isPresent()) {
                 BlockPos pos = blocked.get();
                 player.displayClientMessage(Component.translatable(
@@ -111,7 +120,7 @@ public final class PackagedAutoPackageInteractionHandler {
                 return InteractionResult.FAIL;
             }
 
-            placeStructure(level, multiblock, origin);
+            placeStructure(level, multiblock, origin, quarterTurns);
             consumeOne(player, packageStack);
             player.displayClientMessage(Component.translatable(
                     "message.packagedmultiblock.placed", multiblock.getUniqueName().toString()), true);
@@ -142,14 +151,14 @@ public final class PackagedAutoPackageInteractionHandler {
         return IERecipeHelper.findMatchingMultiblock(level, recipe.getInputs());
     }
 
-    private static Optional<BlockPos> findBlockedPosition(Level level, MultiblockHandler.IMultiblock multiblock, BlockPos origin) {
+    private static Optional<BlockPos> findBlockedPosition(Level level, MultiblockHandler.IMultiblock multiblock, BlockPos origin, int quarterTurns) {
         List<StructureTemplate.StructureBlockInfo> structure = multiblock.getStructure(level);
         for (StructureTemplate.StructureBlockInfo info : structure) {
             BlockState state = info.state();
             if (state.isAir() || state.is(Blocks.STRUCTURE_VOID)) {
                 continue;
             }
-            BlockPos placePos = origin.offset(info.pos());
+            BlockPos placePos = origin.offset(PMBPlacementRotation.rotatePos(info.pos(), quarterTurns));
             BlockState existing = level.getBlockState(placePos);
             if (!existing.canBeReplaced()) {
                 return Optional.of(placePos);
@@ -158,13 +167,15 @@ public final class PackagedAutoPackageInteractionHandler {
         return Optional.empty();
     }
 
-    private static void placeStructure(ServerLevel level, MultiblockHandler.IMultiblock multiblock, BlockPos origin) {
+    private static void placeStructure(ServerLevel level, MultiblockHandler.IMultiblock multiblock, BlockPos origin, int quarterTurns) {
         for (StructureTemplate.StructureBlockInfo info : multiblock.getStructure(level)) {
             BlockState state = info.state();
             if (state.isAir() || state.is(Blocks.STRUCTURE_VOID)) {
                 continue;
             }
-            level.setBlockAndUpdate(origin.offset(info.pos()), state);
+            level.setBlockAndUpdate(
+                    origin.offset(PMBPlacementRotation.rotatePos(info.pos(), quarterTurns)),
+                    PMBPlacementRotation.rotateState(state, quarterTurns));
         }
     }
 

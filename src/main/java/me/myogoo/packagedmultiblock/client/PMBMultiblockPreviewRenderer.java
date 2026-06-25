@@ -7,6 +7,7 @@ import me.myogoo.packagedmultiblock.IERecipeHelper;
 import me.myogoo.packagedmultiblock.MultiBlockPackageRecipeType;
 import me.myogoo.packagedmultiblock.PMBDataComponents;
 import me.myogoo.packagedmultiblock.PMBItems;
+import me.myogoo.packagedmultiblock.PMBPlacementRotation;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -85,7 +86,8 @@ public final class PMBMultiblockPreviewRenderer {
         }
 
         BlockPos origin = getPreviewOrigin(minecraft, player);
-        renderPreview(minecraft, event.getPoseStack(), event.getCamera(), minecraft.renderBuffers().bufferSource(), level, origin, multiblock.getStructure(level));
+        renderPreview(minecraft, event.getPoseStack(), event.getCamera(), minecraft.renderBuffers().bufferSource(), level, origin,
+                PMBPlacementRotation.getClientQuarterTurns(), multiblock.getStructure(level));
     }
 
     private static ItemStack getHeldPmbPackage(LocalPlayer player) {
@@ -134,16 +136,18 @@ public final class PMBMultiblockPreviewRenderer {
     }
 
     private static void renderPreview(Minecraft minecraft, PoseStack poseStack, Camera camera, MultiBufferSource.BufferSource bufferSource,
-                                      ClientLevel level, BlockPos origin, List<StructureTemplate.StructureBlockInfo> structure) {
+                                      ClientLevel level, BlockPos origin, int quarterTurns,
+                                      List<StructureTemplate.StructureBlockInfo> structure) {
         BlockRenderDispatcher blockRenderer = minecraft.getBlockRenderer();
         VertexConsumer lineBuffer = bufferSource.getBuffer(RenderType.lines());
         for (StructureTemplate.StructureBlockInfo info : structure) {
-            BlockState state = info.state();
-            if (state.isAir() || state.is(Blocks.STRUCTURE_VOID)) {
+            BlockState originalState = info.state();
+            if (originalState.isAir() || originalState.is(Blocks.STRUCTURE_VOID)) {
                 continue;
             }
+            BlockState state = PMBPlacementRotation.rotateState(originalState, quarterTurns);
 
-            BlockPos placePos = origin.offset(info.pos());
+            BlockPos placePos = origin.offset(PMBPlacementRotation.rotatePos(info.pos(), quarterTurns));
             BlockState existing = level.getBlockState(placePos);
             boolean blocked = !existing.canBeReplaced();
             float modelRed = blocked ? 1.0F : 1.0F;
