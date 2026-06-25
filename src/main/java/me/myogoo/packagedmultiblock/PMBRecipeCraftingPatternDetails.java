@@ -12,13 +12,14 @@ import java.util.List;
 import java.util.Objects;
 
 public class PMBRecipeCraftingPatternDetails extends RecipeCraftingPatternDetails {
+    private final ItemStack pmbOutput;
     private final List<GenericStack> pmbOutputs;
 
     public PMBRecipeCraftingPatternDetails(IPackageRecipeInfo recipe, Level level) {
         super(recipe, level.registryAccess());
         ResourceLocation multiblockId = MultiBlockPackagerBlockEntity.resolveMultiblockId(level, recipe).orElse(null);
-        ItemStack output = PMBPackageItem.makePackage(recipe, 0, multiblockId);
-        pmbOutputs = List.of(GenericStack.fromItemStack(output));
+        pmbOutput = PMBPackageItem.makePackage(recipe, 0, multiblockId);
+        pmbOutputs = List.of(GenericStack.fromItemStack(pmbOutput));
     }
 
     @Override
@@ -30,6 +31,10 @@ public class PMBRecipeCraftingPatternDetails extends RecipeCraftingPatternDetail
         return recipe.getPatterns().stream()
                 .map(IPackagePattern::getOutput)
                 .toList();
+    }
+
+    public ItemStack getOutputPackage() {
+        return pmbOutput.copy();
     }
 
     @Override

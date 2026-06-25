@@ -42,13 +42,13 @@ public final class PMBPackageTransferHelper {
         return false;
     }
 
-    public static boolean movePackagesToAdjacentMultiBlockPackager(Level level, BlockPos sourcePos, IPackageRecipeInfo recipe, List<ItemStack> stacks) {
+    public static boolean movePackagesToAdjacentMultiBlockPackager(Level level, BlockPos sourcePos, IPackageRecipeInfo recipe, List<ItemStack> stacks, ItemStack resultStack) {
         if (level == null || stacks.isEmpty()) {
             return false;
         }
         for (Direction direction : Direction.values()) {
             BlockEntity neighbor = level.getBlockEntity(sourcePos.relative(direction));
-            if (neighbor instanceof MultiBlockPackagerBlockEntity packager && packager.acceptNetworkPackages(recipe, stacks)) {
+            if (neighbor instanceof MultiBlockPackagerBlockEntity packager && packager.acceptNetworkPackages(recipe, stacks, resultStack)) {
                 return true;
             }
         }

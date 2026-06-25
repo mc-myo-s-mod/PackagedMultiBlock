@@ -41,6 +41,7 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
     private boolean converting;
     private boolean receivingNetworkPackages;
     private IPackageRecipeInfo networkRecipe;
+    private ItemStack networkResult = ItemStack.EMPTY;
 
     public MultiBlockPackagerBlockEntity(BlockPos pos, BlockState state) {
         super(PMBBlockEntities.MULTIBLOCK_PACKAGER.get(), pos, state);
@@ -79,7 +80,9 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
             return;
         }
 
-        ItemStack result = PMBPackageItem.makePackage(selection.recipe(), 0, selection.multiblockId());
+        ItemStack result = networkResult.isEmpty()
+                ? PMBPackageItem.makePackage(selection.recipe(), 0, selection.multiblockId())
+                : networkResult.copy();
         ItemStack output = itemHandler.getStackInSlot(OUTPUT_SLOT);
         if (!output.isEmpty()) {
             if (!ItemStack.isSameItemSameComponents(output, result) || output.getCount() >= output.getMaxStackSize()) {
@@ -103,6 +106,7 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
             }
             energyStorage.extractEnergy(energyUsage, false);
             networkRecipe = null;
+            networkResult = ItemStack.EMPTY;
             setChanged();
         }
         finally {
@@ -197,11 +201,13 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
         return remainder;
     }
 
-    public boolean acceptNetworkPackages(IPackageRecipeInfo recipe, List<ItemStack> packageStacks) {
+    public boolean acceptNetworkPackages(IPackageRecipeInfo recipe, List<ItemStack> packageStacks, ItemStack resultStack) {
         if (!isMultiblockRecipe(recipe) || packageStacks.isEmpty() || !canAcceptAll(packageStacks)) {
             return false;
         }
         networkRecipe = recipe;
+        networkResult = resultStack.copy();
+        networkResult.setCount(1);
         receivingNetworkPackages = true;
         try {
             for (ItemStack stack : packageStacks) {

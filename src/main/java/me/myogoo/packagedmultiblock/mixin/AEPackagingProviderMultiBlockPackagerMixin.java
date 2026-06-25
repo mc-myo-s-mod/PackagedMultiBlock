@@ -79,7 +79,7 @@ public abstract class AEPackagingProviderMultiBlockPackagerMixin {
             return;
         }
         if (PMBPackageTransferHelper.movePackagesToAdjacentMultiBlockPackager(
-                blockEntity.getLevel(), blockEntity.getBlockPos(), pmbDetails.recipe, pmbDetails.getPackageInputs())) {
+                blockEntity.getLevel(), blockEntity.getBlockPos(), pmbDetails.recipe, pmbDetails.getPackageInputs(), pmbDetails.getOutputPackage())) {
             energyService.extractAEPower(request, Actionable.MODULATE, PowerMultiplier.CONFIG);
             cir.setReturnValue(true);
         }
