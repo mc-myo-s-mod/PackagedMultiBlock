@@ -106,6 +106,7 @@ public class PMBPackageItem extends Item {
             tooltip.add(Component.translatable("tooltip.packagedmultiblock.package.recipe", recipe.getRecipeType().getDisplayName(), index).withStyle(ChatFormatting.GRAY));
             if (stack.has(PMBDataComponents.MULTIBLOCK_ID.get())) {
                 tooltip.add(Component.translatable("tooltip.packagedmultiblock.package.use").withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable("tooltip.packagedmultiblock.package.preview").withStyle(ChatFormatting.DARK_AQUA));
             }
             else {
                 tooltip.add(Component.translatable("tooltip.packagedmultiblock.package.bundle").withStyle(ChatFormatting.GRAY));

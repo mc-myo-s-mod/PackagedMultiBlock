@@ -17,8 +17,10 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class IERecipeHelper {
+    private static boolean initialized;
+
     public static Optional<MultiblockHandler.IMultiblock> findMultiblock(ResourceLocation id) {
-        IEMultiblocks.init();
+        ensureInitialized();
         return IEMultiblocks.IE_MULTIBLOCKS.stream()
                 .filter(multiblock -> id.equals(multiblock.getUniqueName()))
                 .findFirst();
@@ -53,7 +55,7 @@ public final class IERecipeHelper {
     }
 
     public static Optional<MultiblockHandler.IMultiblock> findMatchingMultiblock(Level level, List<ItemStack> inputs) {
-        IEMultiblocks.init();
+        ensureInitialized();
         Map<ItemKey, Integer> targetCounts = toCounts(inputs);
         if (targetCounts.isEmpty()) {
             return Optional.empty();
@@ -74,6 +76,13 @@ public final class IERecipeHelper {
             counts.merge(key, stack.getCount(), Integer::sum);
         }
         return counts;
+    }
+
+    private static synchronized void ensureInitialized() {
+        if (!initialized) {
+            IEMultiblocks.init();
+            initialized = true;
+        }
     }
 
     private record ItemKey(ResourceLocation id) {
