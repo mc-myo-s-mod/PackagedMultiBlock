@@ -9,6 +9,7 @@ import thelm.packagedauto.api.IPackageRecipeInfo;
 import thelm.packagedauto.integration.appeng.recipe.RecipeCraftingPatternDetails;
 
 import java.util.List;
+import java.util.Objects;
 
 public class PMBRecipeCraftingPatternDetails extends RecipeCraftingPatternDetails {
     private final List<GenericStack> pmbOutputs;
@@ -29,5 +30,15 @@ public class PMBRecipeCraftingPatternDetails extends RecipeCraftingPatternDetail
         return recipe.getPatterns().stream()
                 .map(IPackagePattern::getOutput)
                 .toList();
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof PMBRecipeCraftingPatternDetails other && recipe.equals(other.recipe) && pmbOutputs.equals(other.pmbOutputs);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(PMBRecipeCraftingPatternDetails.class, recipe, pmbOutputs);
     }
 }
