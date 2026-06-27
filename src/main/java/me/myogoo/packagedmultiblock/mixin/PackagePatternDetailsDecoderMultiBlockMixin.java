@@ -1,8 +1,8 @@
 package me.myogoo.packagedmultiblock.mixin;
 
 import appeng.api.crafting.IPatternDetails;
-import me.myogoo.packagedmultiblock.MultiBlockPackageRecipeType;
-import me.myogoo.packagedmultiblock.PMBRecipeCraftingPatternDetails;
+import me.myogoo.packagedmultiblock.recipe.MultiBlockPackageRecipeType;
+import me.myogoo.packagedmultiblock.integration.appeng.PMBRecipeCraftingPatternDetails;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;

@@ -1,6 +1,6 @@
 package me.myogoo.packagedmultiblock.mixin;
 
-import me.myogoo.packagedmultiblock.PMBPackageTransferHelper;
+import me.myogoo.packagedmultiblock.integration.appeng.PMBPackageTransferHelper;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -1,8 +1,8 @@
 package me.myogoo.packagedmultiblock.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import me.myogoo.packagedmultiblock.PMBItems;
-import me.myogoo.packagedmultiblock.PMBPackageItem;
+import me.myogoo.packagedmultiblock.init.PMBItems;
+import me.myogoo.packagedmultiblock.item.PMBPackageItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;

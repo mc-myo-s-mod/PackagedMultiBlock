@@ -6,9 +6,9 @@ import appeng.api.config.PowerUnit;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.networking.energy.IEnergyService;
 import appeng.api.stacks.KeyCounter;
-import me.myogoo.packagedmultiblock.MultiBlockPackageRecipeType;
-import me.myogoo.packagedmultiblock.PMBPackageTransferHelper;
-import me.myogoo.packagedmultiblock.PMBRecipeCraftingPatternDetails;
+import me.myogoo.packagedmultiblock.recipe.MultiBlockPackageRecipeType;
+import me.myogoo.packagedmultiblock.integration.appeng.PMBPackageTransferHelper;
+import me.myogoo.packagedmultiblock.integration.appeng.PMBRecipeCraftingPatternDetails;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -79,7 +79,8 @@ public abstract class AEPackagingProviderMultiBlockPackagerMixin {
             return;
         }
         if (PMBPackageTransferHelper.movePackagesToAdjacentMultiBlockPackager(
-                blockEntity.getLevel(), blockEntity.getBlockPos(), pmbDetails.recipe, pmbDetails.getPackageInputs(), pmbDetails.getOutputPackage())) {
+                blockEntity.getLevel(), blockEntity.getBlockPos(), provider.getMainNode().getGrid(),
+                pmbDetails.recipe, pmbDetails.getPackageInputs(), pmbDetails.getOutputPackage())) {
             energyService.extractAEPower(request, Actionable.MODULATE, PowerMultiplier.CONFIG);
             cir.setReturnValue(true);
         }
