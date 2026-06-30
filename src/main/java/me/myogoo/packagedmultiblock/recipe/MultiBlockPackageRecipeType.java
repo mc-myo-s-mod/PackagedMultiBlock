@@ -30,13 +30,16 @@ import java.util.stream.IntStream;
 public final class MultiBlockPackageRecipeType implements IPackageRecipeType {
     public static final MultiBlockPackageRecipeType INSTANCE = new MultiBlockPackageRecipeType();
     public static final ResourceLocation NAME = ResourceLocation.fromNamespaceAndPath(PackagedMultiBlock.MODID, "multiblock");
+    public static final int INPUT_SLOT_COUNT = 81;
+    public static final int RESULT_SLOT = 81;
+    public static final int RESULT_SLOT_COUNT = 1;
     public static final IntSet SLOTS;
     public static final Vec3i COLOR = new Vec3i(112, 112, 150);
     public static final Vec3i COLOR_HIGHLIGHT = new Vec3i(160, 160, 210);
 
     static {
         SLOTS = new IntRBTreeSet();
-        IntStream.range(0, 90).forEachOrdered(SLOTS::add);
+        IntStream.range(0, INPUT_SLOT_COUNT + RESULT_SLOT_COUNT).forEachOrdered(SLOTS::add);
     }
 
     private MultiBlockPackageRecipeType() {}
@@ -116,11 +119,11 @@ public final class MultiBlockPackageRecipeType implements IPackageRecipeType {
         }
         input = MiscHelper.INSTANCE.condenseStacks(input);
         output = MiscHelper.INSTANCE.condenseStacks(output, true);
-        for (int i = 0; i < input.size() && i < 81; ++i) {
+        for (int i = 0; i < input.size() && i < INPUT_SLOT_COUNT; ++i) {
             map.put(i, input.get(i));
         }
-        for (int i = 0; i < output.size() && i < 9; ++i) {
-            map.put(i + 81, output.get(i));
+        if (!output.isEmpty()) {
+            map.put(RESULT_SLOT, output.getFirst());
         }
         return map;
     }
@@ -132,6 +135,6 @@ public final class MultiBlockPackageRecipeType implements IPackageRecipeType {
 
     @Override
     public Vec3i getSlotColor(int slot) {
-        return slot >= 81 ? COLOR_HIGHLIGHT : COLOR;
+        return slot == RESULT_SLOT ? COLOR_HIGHLIGHT : COLOR;
     }
 }

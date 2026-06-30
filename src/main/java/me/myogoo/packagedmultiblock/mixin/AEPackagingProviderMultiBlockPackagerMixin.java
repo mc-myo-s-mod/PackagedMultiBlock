@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import thelm.packagedauto.api.IPackageRecipeInfo;
 import thelm.packagedauto.block.entity.PackagerBlockEntity;
@@ -26,17 +25,6 @@ import java.util.List;
 
 @Mixin(targets = "thelm.packagedauto.integration.appeng.blockentity.AEPackagingProviderBlockEntity", remap = false)
 public abstract class AEPackagingProviderMultiBlockPackagerMixin {
-    @Inject(method = "sendPackaging", at = @At("HEAD"), cancellable = true, remap = false)
-    private void packagedmultiblock$sendPackagingToMultiBlockPackager(CallbackInfo ci) {
-        AEPackagingProviderBlockEntity provider = (AEPackagingProviderBlockEntity) (Object) this;
-        BlockEntity blockEntity = (BlockEntity) (Object) this;
-        if (provider.currentPattern != null && PMBPackageTransferHelper.movePackagesToAdjacentMultiBlockPackager(
-                blockEntity.getLevel(), blockEntity.getBlockPos(), List.of(provider.currentPattern.getOutput()))) {
-            provider.currentPattern = null;
-            ci.cancel();
-        }
-    }
-
     @Inject(method = "getAvailablePatterns", at = @At("RETURN"), cancellable = true, remap = false)
     private void packagedmultiblock$replaceRecipeOutputs(CallbackInfoReturnable<List<IPatternDetails>> cir) {
         BlockEntity blockEntity = (BlockEntity) (Object) this;

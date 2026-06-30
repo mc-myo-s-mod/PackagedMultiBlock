@@ -20,8 +20,8 @@ import java.util.List;
 
 public final class MultiBlockPackageRecipeInfo implements IPackageRecipeInfo {
     public static final MapCodec<MultiBlockPackageRecipeInfo> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            ItemStack.CODEC.orElse(ItemStack.EMPTY).sizeLimitedListOf(81).fieldOf("input").forGetter(IPackageRecipeInfo::getInputs),
-            MiscHelper.LARGE_ITEM_CODEC.orElse(ItemStack.EMPTY).sizeLimitedListOf(9).fieldOf("output").forGetter(IPackageRecipeInfo::getOutputs))
+            ItemStack.CODEC.orElse(ItemStack.EMPTY).sizeLimitedListOf(MultiBlockPackageRecipeType.INPUT_SLOT_COUNT).fieldOf("input").forGetter(IPackageRecipeInfo::getInputs),
+            MiscHelper.LARGE_ITEM_CODEC.orElse(ItemStack.EMPTY).sizeLimitedListOf(MultiBlockPackageRecipeType.RESULT_SLOT_COUNT).fieldOf("output").forGetter(IPackageRecipeInfo::getOutputs))
             .apply(instance, MultiBlockPackageRecipeInfo::new));
 
     public static final Codec<MultiBlockPackageRecipeInfo> CODEC = MAP_CODEC.codec();
@@ -37,10 +37,17 @@ public final class MultiBlockPackageRecipeInfo implements IPackageRecipeInfo {
 
     public MultiBlockPackageRecipeInfo(List<ItemStack> inputs, List<ItemStack> outputs) {
         input = MiscHelper.INSTANCE.condenseStacks(inputs);
-        output = MiscHelper.INSTANCE.condenseStacks(outputs, true);
+        output = limitOutputsToResultSlot(MiscHelper.INSTANCE.condenseStacks(outputs, true));
         for (int i = 0; i * 9 < input.size(); ++i) {
             patterns.add(new PackagePattern(this, i, true));
         }
+    }
+
+    private static List<ItemStack> limitOutputsToResultSlot(List<ItemStack> outputs) {
+        if (outputs.isEmpty()) {
+            return List.of();
+        }
+        return List.of(outputs.getFirst());
     }
 
     @Override
@@ -74,8 +81,8 @@ public final class MultiBlockPackageRecipeInfo implements IPackageRecipeInfo {
         for (int i = 0; i < input.size(); ++i) {
             map.put(i, input.get(i));
         }
-        for (int i = 0; i < output.size(); ++i) {
-            map.put(i + 81, output.get(i));
+        if (!output.isEmpty()) {
+            map.put(MultiBlockPackageRecipeType.RESULT_SLOT, output.getFirst());
         }
         return map;
     }

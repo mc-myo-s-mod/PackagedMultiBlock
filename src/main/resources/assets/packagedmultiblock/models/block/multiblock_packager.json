@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "all": "packagedmultiblock:block/multiblock_packager"
+    "side": "packagedmultiblock:block/multiblock_packager_side",
+    "top": "packagedmultiblock:block/multiblock_packager_top",
+    "bottom": "packagedmultiblock:block/multiblock_packager_bottom"
   }
 }

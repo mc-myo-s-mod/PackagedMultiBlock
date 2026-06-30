@@ -11,6 +11,17 @@ group = mod_group_id
 repositories {
     mavenLocal()
     mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
 }
 
 base {
@@ -61,10 +72,10 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
-    compileOnly files('/mnt/f/Game/Minecraft/Instances/One Tech/mods/ImmersiveEngineering-1.21.1-12.4.2-194.jar')
-    compileOnly files('/mnt/f/Game/Minecraft/Instances/One Tech/mods/appliedenergistics2-19.2.17.jar')
-    compileOnly files('/mnt/f/Game/Minecraft/Instances/One Tech/mods/emi-1.1.24+1.21.1+neoforge.jar')
-    compileOnly files('/mnt/f/intelliJ/Minecraft/_deps/PackagedAuto-1.21.1-4.0.8.21.jar')
+    compileOnly "maven.modrinth:immersiveengineering:${immersiveengineering_version}"
+    compileOnly "maven.modrinth:ae2:${ae2_version}"
+    compileOnly "maven.modrinth:emi:${emi_version}"
+    compileOnly "maven.modrinth:packagedauto:${packagedauto_version}"
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

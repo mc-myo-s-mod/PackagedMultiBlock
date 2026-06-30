@@ -18,7 +18,6 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.networking.storage.IStorageService;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.storage.MEStorage;
-import appeng.api.storage.StorageHelper;
 import appeng.api.util.AECableType;
 import appeng.api.util.AEColor;
 import net.minecraft.core.BlockPos;
@@ -109,7 +108,7 @@ public class AEMultiBlockPackagerBlockEntity extends MultiBlockPackagerBlockEnti
     @Override
     protected void pullFromNetwork() {
         // Intentionally disabled: multiblock packages must pass through a placed MultiBlock Packager.
-        // Adjacent PackagedAuto packagers are redirected into this block by mixins before AE ejects to ME.
+        // AE2 automation hands exact package inputs to this block from the PMB recipe pushPattern path.
     }
 
     private boolean hasInputPackage(IPackageRecipeInfo recipe, int packageIndex) {
@@ -163,11 +162,14 @@ public class AEMultiBlockPackagerBlockEntity extends MultiBlockPackagerBlockEnti
         }
         IGrid grid = getMainNode().getGrid();
         IStorageService storageService = grid.getStorageService();
-        IEnergyService energyService = grid.getEnergyService();
         MEStorage inventory = storageService.getInventory();
         AEItemKey key = AEItemKey.of(output);
         int count = output.getCount();
-        int inserted = (int) StorageHelper.poweredInsert(energyService, inventory, key, count, source, Actionable.MODULATE);
+
+        // Do not use StorageHelper.poweredInsert here. AE2 standalone crafting jobs can report 0 accepted
+        // during SIMULATE even when a direct MODULATE insert would update the CPU's waitingFor bookkeeping.
+        // AE2's own pattern-provider return inventory also inserts returned stacks directly into ME storage.
+        int inserted = (int) inventory.insert(key, count, Actionable.MODULATE, source);
         if (inserted == count) {
             itemHandler.setStackInSlot(OUTPUT_SLOT, ItemStack.EMPTY);
         }
