@@ -4,12 +4,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import thelm.packagedauto.inventory.BaseItemHandler;
 
 public class MultiBlockPackagerItemHandler extends BaseItemHandler<MultiBlockPackagerBlockEntity> {
     public MultiBlockPackagerItemHandler(MultiBlockPackagerBlockEntity blockEntity) {
-        super(blockEntity, 11);
+        super(blockEntity, 12);
     }
 
     @Override
@@ -34,6 +35,9 @@ public class MultiBlockPackagerItemHandler extends BaseItemHandler<MultiBlockPac
         }
         if (slot == MultiBlockPackagerBlockEntity.HOLDER_SLOT) {
             return MultiBlockPackagerBlockEntity.isValidRecipeHolder(stack);
+        }
+        if (slot == MultiBlockPackagerBlockEntity.CHARGE_SLOT) {
+            return stack.getCapability(Capabilities.EnergyStorage.ITEM) != null;
         }
         return false;
     }

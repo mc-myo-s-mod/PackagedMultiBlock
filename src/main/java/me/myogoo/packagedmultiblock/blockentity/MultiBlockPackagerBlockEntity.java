@@ -40,6 +40,7 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
     public static final int INPUT_COUNT = 9;
     public static final int OUTPUT_SLOT = 9;
     public static final int HOLDER_SLOT = 10;
+    public static final int CHARGE_SLOT = 11;
 
     public static int energyCapacity = PackagerBlockEntity.energyCapacity;
     public static int energyUsage = PackagerBlockEntity.energyUsage;
@@ -69,6 +70,7 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
     public void tick() {
         if (level != null && !level.isClientSide) {
             chargeFromAdjacentPackagers();
+            chargeEnergy();
             pullFromAdjacentPackagers();
             pullFromNetwork();
             tryConvert();
@@ -121,6 +123,30 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
     }
 
     protected void pullFromNetwork() {
+    }
+
+    protected void chargeEnergy() {
+        ItemStack stack = itemHandler.getStackInSlot(CHARGE_SLOT);
+        IEnergyStorage source = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        if (source == null) {
+            return;
+        }
+
+        int request = Math.min(
+                energyStorage.getMaxReceive(),
+                energyStorage.getMaxEnergyStored() - energyStorage.getEnergyStored());
+        if (request <= 0) {
+            return;
+        }
+
+        int extracted = source.extractEnergy(request, false);
+        int received = energyStorage.receiveEnergy(extracted, false);
+        if (received > 0) {
+            setChanged();
+        }
+        if (stack.getCount() <= 0) {
+            itemHandler.setStackInSlot(CHARGE_SLOT, ItemStack.EMPTY);
+        }
     }
 
     private void chargeFromAdjacentPackagers() {
