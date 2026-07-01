@@ -37,17 +37,19 @@ public final class MultiBlockPackageRecipeInfo implements IPackageRecipeInfo {
 
     public MultiBlockPackageRecipeInfo(List<ItemStack> inputs, List<ItemStack> outputs) {
         input = MiscHelper.INSTANCE.condenseStacks(inputs);
-        output = limitOutputsToResultSlot(MiscHelper.INSTANCE.condenseStacks(outputs, true));
+        output = limitOutputsToResultSlot(outputs);
         for (int i = 0; i * 9 < input.size(); ++i) {
             patterns.add(new PackagePattern(this, i, true));
         }
     }
 
     private static List<ItemStack> limitOutputsToResultSlot(List<ItemStack> outputs) {
-        if (outputs.isEmpty()) {
-            return List.of();
+        for (ItemStack output : outputs) {
+            if (!output.isEmpty()) {
+                return List.of(output.copy());
+            }
         }
-        return List.of(outputs.getFirst());
+        return List.of();
     }
 
     @Override

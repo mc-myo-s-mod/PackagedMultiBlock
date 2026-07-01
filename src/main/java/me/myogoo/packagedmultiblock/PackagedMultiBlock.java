@@ -1,5 +1,6 @@
 package me.myogoo.packagedmultiblock;
 
+import me.myogoo.packagedmultiblock.data.PMBDataGenerators;
 import me.myogoo.packagedmultiblock.init.PMBBlockEntities;
 import me.myogoo.packagedmultiblock.init.PMBBlocks;
 import me.myogoo.packagedmultiblock.init.PMBCreativeTabs;
@@ -28,7 +29,8 @@ public final class PackagedMultiBlock {
         PMBBlockEntities.register(modBus);
         PMBItems.register(modBus);
         PMBMenus.register(modBus);
-        PMBCreativeTabs.register(modBus);
+        modBus.addListener(PMBCreativeTabs::addToPackagedAutoTab);
+        modBus.addListener(PMBDataGenerators::gatherData);
         if (ModList.get().isLoaded("ae2")) {
             modBus.register(PMBAppEngEventHandler.INSTANCE);
         }

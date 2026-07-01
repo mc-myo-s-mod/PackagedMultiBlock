@@ -17,6 +17,9 @@ logs/
 crash-reports/
 *.log
 
+# Generated data cache
+src/generated/resources/.cache/
+
 # Packaged artifacts
 *.jar
 *.jar.original

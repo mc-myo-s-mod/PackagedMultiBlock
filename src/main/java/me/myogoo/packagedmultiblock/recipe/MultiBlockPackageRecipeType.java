@@ -100,32 +100,66 @@ public final class MultiBlockPackageRecipeType implements IPackageRecipeType {
     }
 
     @Override
+    public List<ResourceLocation> getJEICategories() {
+        return List.of();
+    }
+
+    @Override
     public Int2ObjectMap<ItemStack> getRecipeTransferMap(IRecipeSlotsViewWrapper recipeLayoutWrapper) {
         Int2ObjectMap<ItemStack> map = new Int2ObjectOpenHashMap<>();
         List<IRecipeSlotViewWrapper> slotViews = recipeLayoutWrapper.getRecipeSlotViews();
-        List<ItemStack> input = new ArrayList<>();
-        List<ItemStack> output = new ArrayList<>();
+        List<ItemStack> inputs = new ArrayList<>();
+        List<ItemStack> outputs = new ArrayList<>();
         for (IRecipeSlotViewWrapper slotView : slotViews) {
-            Object displayed = slotView.getDisplayedIngredient().orElse(null);
-            ItemStack stack = displayed instanceof ItemStack item ? item : MiscHelper.INSTANCE.tryMakeVolumePackage(displayed);
-            if (!stack.isEmpty()) {
-                if (slotView.isInput()) {
-                    input.add(stack);
-                }
-                else if (slotView.isOutput()) {
-                    output.add(stack);
-                }
+            ItemStack stack = getFirstIngredientStack(slotView);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            if (slotView.isInput()) {
+                addOrMerge(inputs, stack);
+            }
+            else if (slotView.isOutput()) {
+                addOrMerge(outputs, stack);
             }
         }
-        input = MiscHelper.INSTANCE.condenseStacks(input);
-        output = MiscHelper.INSTANCE.condenseStacks(output, true);
-        for (int i = 0; i < input.size() && i < INPUT_SLOT_COUNT; ++i) {
-            map.put(i, input.get(i));
+        for (int i = 0; i < inputs.size() && i < INPUT_SLOT_COUNT; ++i) {
+            map.put(i, inputs.get(i));
         }
-        if (!output.isEmpty()) {
-            map.put(RESULT_SLOT, output.getFirst());
+        if (!outputs.isEmpty()) {
+            map.put(RESULT_SLOT, outputs.getFirst());
         }
         return map;
+    }
+
+    private static void addOrMerge(List<ItemStack> stacks, ItemStack stack) {
+        ItemStack copy = stack.copy();
+        for (ItemStack existing : stacks) {
+            if (ItemStack.isSameItemSameComponents(existing, copy)) {
+                existing.setCount(saturatedAdd(existing.getCount(), copy.getCount()));
+                return;
+            }
+        }
+        stacks.add(copy);
+    }
+
+    private static int saturatedAdd(int left, int right) {
+        long result = (long) left + right;
+        return result > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) result;
+    }
+
+    private static ItemStack getFirstIngredientStack(IRecipeSlotViewWrapper slotView) {
+        for (Object ingredient : slotView.getAllIngredients()) {
+            ItemStack stack = toStack(ingredient);
+            if (!stack.isEmpty()) {
+                return stack;
+            }
+        }
+        return toStack(slotView.getDisplayedIngredient().orElse(null));
+    }
+
+    private static ItemStack toStack(Object ingredient) {
+        ItemStack stack = ingredient instanceof ItemStack item ? item : MiscHelper.INSTANCE.tryMakeVolumePackage(ingredient);
+        return stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
     }
 
     @Override
