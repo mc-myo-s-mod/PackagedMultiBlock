@@ -1,0 +1,20 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "me.myogoo.packagedmultiblock.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AEPackagingProviderMultiBlockPackagerMixin",
+    "EncoderPatternItemHandlerMultiBlockMixin",
+    "EncoderTransferHandlerMultiBlockMixin",
+    "PackagePatternDetailsDecoderMultiBlockMixin",
+    "PackagerEjectToMultiBlockPackagerMixin",
+    "PackagerExtensionEjectToMultiBlockPackagerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "BaseScreenMultiBlockEncoderMixin"
+  ]
+}

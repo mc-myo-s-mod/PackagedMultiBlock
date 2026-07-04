@@ -1,0 +1,76 @@
+package me.myogoo.packagedmultiblock.blockentity;
+
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import thelm.packagedauto.inventory.BaseItemHandler;
+
+public class MultiBlockPackagerItemHandler extends BaseItemHandler<MultiBlockPackagerBlockEntity> {
+    public MultiBlockPackagerItemHandler(MultiBlockPackagerBlockEntity blockEntity) {
+        super(blockEntity, 12);
+    }
+
+    @Override
+    protected void onContentsChanged(int slot) {
+        super.onContentsChanged(slot);
+        if (blockEntity != null && (slot < MultiBlockPackagerBlockEntity.INPUT_START + MultiBlockPackagerBlockEntity.INPUT_COUNT
+                || slot == MultiBlockPackagerBlockEntity.HOLDER_SLOT)) {
+            blockEntity.tryConvert();
+        }
+        if (blockEntity != null && slot == MultiBlockPackagerBlockEntity.HOLDER_SLOT) {
+            blockEntity.onRecipeHolderChanged();
+        }
+    }
+
+    @Override
+    public int getSlotLimit(int slot) {
+        return slot == MultiBlockPackagerBlockEntity.HOLDER_SLOT ? 1 : 64;
+    }
+
+    @Override
+    public boolean isItemValid(int slot, ItemStack stack) {
+        if (slot >= MultiBlockPackagerBlockEntity.INPUT_START
+                && slot < MultiBlockPackagerBlockEntity.INPUT_START + MultiBlockPackagerBlockEntity.INPUT_COUNT) {
+            return MultiBlockPackagerBlockEntity.getValidMultiblockRecipe(stack).isPresent();
+        }
+        if (slot == MultiBlockPackagerBlockEntity.HOLDER_SLOT) {
+            return MultiBlockPackagerBlockEntity.isValidRecipeHolder(stack);
+        }
+        if (slot == MultiBlockPackagerBlockEntity.CHARGE_SLOT) {
+            return stack.getCapability(ForgeCapabilities.ENERGY).isPresent();
+        }
+        return false;
+    }
+
+    @Override
+    public IItemHandlerModifiable getWrapperForDirection(Direction side) {
+        return wrapperMap.computeIfAbsent(side, s -> new MultiBlockPackagerItemHandlerWrapper(this, s));
+    }
+
+    @Override
+    public int get(int index) {
+        return index == 0 && blockEntity != null ? blockEntity.getEnergyStorage().getEnergyStored() : 0;
+    }
+
+    @Override
+    public void set(int index, int value) {
+        if (index == 0 && blockEntity != null) {
+            blockEntity.getEnergyStorage().setEnergyStored(value);
+        }
+    }
+
+    @Override
+    public int getCount() {
+        return 1;
+    }
+
+    @Override
+    public void load(CompoundTag nbt) {
+        super.load(nbt);
+        if (blockEntity != null) {
+            blockEntity.tryConvert();
+        }
+    }
+}
