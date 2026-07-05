@@ -1,0 +1,133 @@
+name: Publish Mod
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: forge-1-20-1
+          - module: neoforge-1-21-1
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Java toolchains
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Read publish metadata
+        id: metadata
+        shell: bash
+        env:
+          RELEASE_CHANGELOG: ${{ github.event.release.body }}
+        run: |
+          set -euo pipefail
+          module_props="${{ matrix.module }}/gradle.properties"
+          root_props="gradle.properties"
+
+          read_prop() {
+            local key="$1"
+            local value=""
+            value=$(grep -m1 "^${key}=" "$module_props" | cut -d= -f2- || true)
+            if [ -z "$value" ]; then
+              value=$(grep -m1 "^${key}=" "$root_props" | cut -d= -f2- || true)
+            fi
+            printf '%s' "$value"
+          }
+
+          mod_name=$(read_prop mod_name)
+          mod_version=$(read_prop mod_version)
+          mod_loader=$(read_prop mod_loader)
+          minecraft_version=$(read_prop minecraft_version)
+          java_version=$(read_prop java_version)
+          version_type=$(read_prop mod_version_type)
+          publish_loader_name=$(read_prop mod_publish_loader_name)
+          publish_jar_suffix=$(read_prop mod_publish_jar_suffix)
+          version_type=${version_type:-release}
+          publish_loader_name=${publish_loader_name:-$mod_loader}
+
+          test -n "$mod_name"
+          test -n "$mod_version"
+          test -n "$mod_loader"
+          test -n "$minecraft_version"
+          test -n "$java_version"
+
+          if [ -n "$RELEASE_CHANGELOG" ]; then
+            changelog="$RELEASE_CHANGELOG"
+          elif [ -f CHANGELOG.md ]; then
+            changelog=$(cat CHANGELOG.md)
+          else
+            changelog="$mod_name $mod_version for Minecraft $minecraft_version ($publish_loader_name)."
+          fi
+
+          {
+            echo "mod_name=$mod_name"
+            echo "mod_version=$mod_version"
+            echo "mod_loader=$mod_loader"
+            echo "minecraft_version=$minecraft_version"
+            echo "java_version=$java_version"
+            echo "version_type=$version_type"
+            echo "publish_loader_name=$publish_loader_name"
+            echo "publish_jar_suffix=$publish_jar_suffix"
+            echo 'changelog<<PMB_CHANGELOG_EOF'
+            printf '%s\n' "$changelog"
+            echo 'PMB_CHANGELOG_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build ${{ matrix.module }}
+        run: ./gradlew :${{ matrix.module }}:build --no-daemon --stacktrace
+
+      - name: Validate publish artifact
+        id: artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="${{ matrix.module }}/build/libs/PackagedMultiBlock-${{ steps.metadata.outputs.minecraft_version }}-${{ steps.metadata.outputs.mod_version }}${{ steps.metadata.outputs.publish_jar_suffix }}.jar"
+          test -f "$file"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          ls -lh "$file"
+
+      - name: Publish to CurseForge and Modrinth
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-featured: ${{ steps.metadata.outputs.version_type == 'release' }}
+
+          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+
+          files: ${{ steps.artifact.outputs.file }}
+          name: ${{ steps.metadata.outputs.mod_name }} ${{ steps.metadata.outputs.mod_version }} for Minecraft ${{ steps.metadata.outputs.minecraft_version }} (${{ steps.metadata.outputs.publish_loader_name }})
+          version: ${{ steps.metadata.outputs.mod_version }}-${{ steps.metadata.outputs.minecraft_version }}
+          version-type: ${{ steps.metadata.outputs.version_type }}
+          changelog: ${{ steps.metadata.outputs.changelog }}
+          loaders: ${{ steps.metadata.outputs.mod_loader }}
+          game-versions: ${{ steps.metadata.outputs.minecraft_version }}
+          java: ${{ steps.metadata.outputs.java_version }}
+          retry-attempts: 2
+          retry-delay: 10000
