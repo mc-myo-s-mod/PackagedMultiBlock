@@ -80,13 +80,22 @@ public class PMBPackageItem extends Item {
 
         for (ItemStack inputStack : recipe.getInputs()) {
             ItemStack input = inputStack.copy();
-            if (!player.getInventory().add(input)) {
-                ItemEntity item = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), input);
-                item.setThrower(player);
-                level.addFreshEntity(item);
-            }
+            giveToInventoryOrDrop(level, player, input);
         }
         return true;
+    }
+
+    private static void giveToInventoryOrDrop(Level level, Player player, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        player.getInventory().add(stack);
+        if (!stack.isEmpty()) {
+            ItemEntity item = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), stack.copy());
+            item.setThrower(player);
+            level.addFreshEntity(item);
+            stack.setCount(0);
+        }
     }
 
     @Override
@@ -103,16 +112,6 @@ public class PMBPackageItem extends Item {
         ItemStack display = getDisplayStack(stack);
         if (!display.isEmpty()) {
             tooltip.add(Component.translatable(PMBTranslationKey.Tooltip.PACKAGE_DISPLAY.key(), display.getHoverName()).withStyle(ChatFormatting.GOLD));
-        }
-        IPackageRecipeInfo recipe = stack.get(PackagedAutoDataComponents.RECIPE);
-        Integer index = stack.get(PackagedAutoDataComponents.PACKAGE_INDEX);
-        if (recipe != null && index != null) {
-            tooltip.add(Component.translatable(PMBTranslationKey.Tooltip.PACKAGE_RECIPE.key(), recipe.getRecipeType().getDisplayName(), index).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable(PMBTranslationKey.Tooltip.PACKAGE_BUNDLE.key()).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable(PMBTranslationKey.Tooltip.PACKAGE_UNPACK.key()).withStyle(ChatFormatting.GRAY));
-        }
-        else {
-            tooltip.add(Component.translatable(PMBTranslationKey.Tooltip.PACKAGE_EMPTY.key()).withStyle(ChatFormatting.DARK_GRAY));
         }
         super.appendHoverText(stack, context, tooltip, flag);
     }

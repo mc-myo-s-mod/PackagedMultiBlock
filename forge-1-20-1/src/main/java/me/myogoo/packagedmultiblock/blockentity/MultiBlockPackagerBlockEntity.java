@@ -44,10 +44,12 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
     public static final int CHARGE_SLOT = 11;
 
     public static int energyCapacity = PackagerBlockEntity.energyCapacity;
+    public static int energyReq = PackagerBlockEntity.energyReq;
     public static int energyUsage = PackagerBlockEntity.energyUsage;
 
     private boolean converting;
     private boolean receivingNetworkPackages;
+    private int remainingProgress;
     private IPackageRecipeInfo networkRecipe;
     private ItemStack networkResult = ItemStack.EMPTY;
 
@@ -84,7 +86,8 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
         }
 
         RecipeSelection selection = getRecipeSelection().orElse(null);
-        if (selection == null || energyStorage.getEnergyStored() < energyUsage) {
+        if (selection == null) {
+            remainingProgress = 0;
             return;
         }
 
@@ -92,10 +95,24 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
                 ? PMBPackageItem.makePackage(selection.recipe(), 0, selection.multiblockId())
                 : networkResult.copy();
         ItemStack output = itemHandler.getStackInSlot(OUTPUT_SLOT);
-        if (!output.isEmpty()) {
-            if (!ItemStack.isSameItemSameTags(output, result) || output.getCount() >= output.getMaxStackSize()) {
+        if (!canOutput(result, output)) {
+            return;
+        }
+
+        if (remainingProgress <= 0) {
+            remainingProgress = energyReq;
+        }
+        int energyToUse = Math.min(energyUsage, remainingProgress);
+        if (energyToUse > 0) {
+            int used = energyStorage.extractEnergy(energyToUse, false);
+            if (used <= 0) {
                 return;
             }
+            remainingProgress -= used;
+            setChanged();
+        }
+        if (remainingProgress > 0) {
+            return;
         }
 
         converting = true;
@@ -112,7 +129,6 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
                 packageStack.shrink(1);
                 itemHandler.setStackInSlot(slot, packageStack.isEmpty() ? ItemStack.EMPTY : packageStack);
             }
-            energyStorage.extractEnergy(energyUsage, false);
             networkRecipe = null;
             networkResult = ItemStack.EMPTY;
             setChanged();
@@ -120,6 +136,13 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
         finally {
             converting = false;
         }
+    }
+
+    private static boolean canOutput(ItemStack result, ItemStack output) {
+        if (output.isEmpty()) {
+            return true;
+        }
+        return ItemStack.isSameItemSameTags(output, result) && output.getCount() < output.getMaxStackSize();
     }
 
     protected void chargeEnergy() {
@@ -252,7 +275,7 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
         finally {
             receivingNetworkPackages = false;
         }
-        tryConvert();
+        remainingProgress = energyReq;
         setChanged();
         return true;
     }
@@ -399,6 +422,21 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
             return 0;
         }
         return Math.min(scale * energyStorage.getEnergyStored() / energyStorage.getMaxEnergyStored(), scale);
+    }
+
+    public int getRemainingProgress() {
+        return remainingProgress;
+    }
+
+    public void setRemainingProgress(int remainingProgress) {
+        this.remainingProgress = remainingProgress;
+    }
+
+    public int getScaledProgress(int scale) {
+        if (energyReq <= 0 || remainingProgress <= 0) {
+            return 0;
+        }
+        return Math.min(scale * (energyReq - remainingProgress) / energyReq, scale);
     }
 
     public static Optional<IPackageRecipeInfo> getValidMultiblockRecipe(ItemStack stack) {

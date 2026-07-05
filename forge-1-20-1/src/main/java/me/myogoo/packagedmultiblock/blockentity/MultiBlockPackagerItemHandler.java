@@ -51,19 +51,35 @@ public class MultiBlockPackagerItemHandler extends BaseItemHandler<MultiBlockPac
 
     @Override
     public int get(int index) {
-        return index == 0 && blockEntity != null ? blockEntity.getEnergyStorage().getEnergyStored() : 0;
+        if (blockEntity == null) {
+            return 0;
+        }
+        switch (index) {
+            case 0:
+                return blockEntity.getEnergyStorage().getEnergyStored();
+            case 1:
+                return blockEntity.getRemainingProgress();
+            default:
+                return 0;
+        }
     }
 
     @Override
     public void set(int index, int value) {
-        if (index == 0 && blockEntity != null) {
+        if (blockEntity == null) {
+            return;
+        }
+        if (index == 0) {
             blockEntity.getEnergyStorage().setEnergyStored(value);
+        }
+        else if (index == 1) {
+            blockEntity.setRemainingProgress(value);
         }
     }
 
     @Override
     public int getCount() {
-        return 1;
+        return 2;
     }
 
     @Override

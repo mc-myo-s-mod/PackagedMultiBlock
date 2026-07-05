@@ -21,6 +21,7 @@ public class MultiBlockPackagerScreen extends BaseScreen<MultiBlockPackagerMenu>
 
     @Override
     protected void renderBgAdditional(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+        graphics.blit(BACKGROUND, leftPos + 102, topPos + 53, 176, 0, menu.blockEntity.getScaledProgress(22), 16);
         int scaledEnergy = menu.blockEntity.getScaledEnergy(40);
         graphics.blit(BACKGROUND, leftPos + 10, topPos + 10 + 40 - scaledEnergy, 176, 16 + 40 - scaledEnergy, 12, scaledEnergy);
     }

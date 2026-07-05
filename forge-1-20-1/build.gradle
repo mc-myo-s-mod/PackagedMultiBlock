@@ -18,6 +18,8 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(Integer.parseInt(project.java_version.toString()))
 }
 
+sourceSets.main.resources.srcDir 'src/main/templates'
+
 minecraft {
     mappings channel: mapping_channel, version: mapping_version
 

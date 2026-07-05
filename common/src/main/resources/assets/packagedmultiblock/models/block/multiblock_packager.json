@@ -3,6 +3,6 @@
   "textures": {
     "side": "packagedmultiblock:block/multiblock_packager_side",
     "top": "packagedmultiblock:block/multiblock_packager_top",
-    "bottom": "packagedmultiblock:block/multiblock_packager_bottom"
+    "bottom": "packagedauto:block/machine_bottom"
   }
 }
