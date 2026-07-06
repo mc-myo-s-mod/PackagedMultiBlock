@@ -2,13 +2,11 @@ package me.myogoo.packagedmultiblock.blockentity;
 
 import me.myogoo.packagedmultiblock.client.PMBTranslationKey;
 import me.myogoo.packagedmultiblock.init.PMBBlockEntities;
-import me.myogoo.packagedmultiblock.integration.immersiveengineering.IERecipeHelper;
 import me.myogoo.packagedmultiblock.integration.modularmachinery.ModularMachineryHelper;
 import me.myogoo.packagedmultiblock.item.PMBPackageItem;
 import me.myogoo.packagedmultiblock.menu.MultiBlockPackagerMenu;
 import me.myogoo.packagedmultiblock.recipe.MultiBlockPackageRecipeType;
 
-import blusunrize.immersiveengineering.api.multiblocks.MultiblockHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -409,9 +407,7 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
                 return modularMachine;
             }
         }
-        return IERecipeHelper.findMatchingMultiblock(level, recipe.getInputs())
-                .map(MultiblockHandler.IMultiblock::getUniqueName)
-                .or(() -> ModularMachineryHelper.findMatchingMachine(recipe.getInputs()));
+        return ModularMachineryHelper.findMatchingMachine(recipe.getInputs());
     }
 
     public int getScaledEnergy(int scale) {

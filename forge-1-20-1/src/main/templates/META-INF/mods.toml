@@ -27,13 +27,6 @@ ordering="NONE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
-modId="immersiveengineering"
-mandatory=false
-versionRange="*"
-ordering="AFTER"
-side="BOTH"
-
-[[dependencies.${mod_id}]]
 modId="packagedauto"
 mandatory=true
 versionRange="*"

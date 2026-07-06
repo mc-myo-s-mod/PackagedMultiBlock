@@ -12,5 +12,5 @@
   "tooltip.packagedmultiblock.package.empty": "PackagedAuto 패키지를 MultiBlock Packager에 사용해 생성하세요.",
   "message.packagedmultiblock.converted": "%s로 변환했습니다.",
   "message.packagedmultiblock.invalid_package": "이 패키지에 올바른 멀티블럭 데이터가 없습니다.",
-  "message.packagedmultiblock.no_matching_multiblock": "이 패키지와 일치하는 Immersive Engineering 멀티블럭을 찾지 못했습니다."
+  "message.packagedmultiblock.no_matching_multiblock": "이 패키지와 일치하는 배치 가능한 멀티블럭을 찾지 못했습니다."
 }

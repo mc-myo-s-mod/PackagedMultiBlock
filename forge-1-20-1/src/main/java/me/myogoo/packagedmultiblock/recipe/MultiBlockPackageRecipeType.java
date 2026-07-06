@@ -31,6 +31,8 @@ public final class MultiBlockPackageRecipeType implements IPackageRecipeType {
     public static final int RESULT_SLOT_COUNT = 1;
     public static final IntSet SLOTS;
     public static final Vec3i COLOR = new Vec3i(112, 112, 150);
+    public static final Vec3i COLOR_OUTPUT = new Vec3i(128, 224, 128);
+    public static final Vec3i COLOR_DISABLED = new Vec3i(64, 64, 64);
 
     static {
         SLOTS = new IntRBTreeSet();
@@ -155,6 +157,12 @@ public final class MultiBlockPackageRecipeType implements IPackageRecipeType {
 
     @Override
     public Vec3i getSlotColor(int slot) {
+        if (slot == RESULT_SLOT) {
+            return COLOR_OUTPUT;
+        }
+        if (!SLOTS.contains(slot)) {
+            return COLOR_DISABLED;
+        }
         return COLOR;
     }
 }

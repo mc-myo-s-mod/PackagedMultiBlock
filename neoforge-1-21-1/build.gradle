@@ -74,14 +74,12 @@ neoForge {
 }
 
 dependencies {
-    compileOnly "maven.modrinth:immersiveengineering:${immersiveengineering_version}"
     compileOnly "maven.modrinth:ae2:${ae2_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     compileOnly "maven.modrinth:emi:${emi_version}"
     compileOnly "maven.modrinth:packagedauto:${packagedauto_version}"
 
-    runtimeOnly "maven.modrinth:immersiveengineering:${immersiveengineering_version}"
     runtimeOnly "maven.modrinth:ae2:${ae2_version}"
     runtimeOnly "org.appliedenergistics:guideme:${guideme_version}"
     runtimeOnly "maven.modrinth:packagedauto:${packagedauto_version}"

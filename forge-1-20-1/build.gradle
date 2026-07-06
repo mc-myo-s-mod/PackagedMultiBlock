@@ -61,7 +61,6 @@ mixin {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    compileOnly fg.deobf("maven.modrinth:immersiveengineering:${immersiveengineering_version}")
     compileOnly fg.deobf("appeng:appliedenergistics2-forge:${AE2_version}")
     compileOnly fg.deobf("org.appliedenergistics:guideme:${Guideme_version}:api")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
@@ -69,7 +68,6 @@ dependencies {
     compileOnly fg.deobf("maven.modrinth:emi:${emi_version}")
     compileOnly fg.deobf("maven.modrinth:packagedauto:${packagedauto_version}")
 
-    runtimeOnly fg.deobf("maven.modrinth:immersiveengineering:${immersiveengineering_version}")
     runtimeOnly fg.deobf("appeng:appliedenergistics2-forge:${AE2_version}")
     runtimeOnly fg.deobf("org.appliedenergistics:guideme:${Guideme_version}")
     runtimeOnly fg.deobf("maven.modrinth:packagedauto:${packagedauto_version}")

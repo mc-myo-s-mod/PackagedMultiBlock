@@ -1,9 +1,12 @@
 package me.myogoo.packagedmultiblock.item;
 
 import me.myogoo.packagedmultiblock.client.PMBTranslationKey;
+import me.myogoo.packagedmultiblock.client.PMBPackageItemRenderer;
 import me.myogoo.packagedmultiblock.init.PMBItems;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -15,12 +18,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import thelm.packagedauto.api.IPackageItem;
 import thelm.packagedauto.api.IPackageRecipeInfo;
 import thelm.packagedauto.api.PatternType;
 import thelm.packagedauto.util.MiscHelper;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public class PMBPackageItem extends Item implements IPackageItem {
     private static final String TAG_INDEX = "Index";
@@ -29,6 +34,25 @@ public class PMBPackageItem extends Item implements IPackageItem {
 
     public PMBPackageItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            private BlockEntityWithoutLevelRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    Minecraft minecraft = Minecraft.getInstance();
+                    renderer = new PMBPackageItemRenderer(
+                            minecraft.getBlockEntityRenderDispatcher(),
+                            minecraft.getEntityModels()
+                    );
+                }
+                return renderer;
+            }
+        });
     }
 
     public static ItemStack makePackage(IPackageRecipeInfo recipe, int packageIndex, ResourceLocation multiblockId) {

@@ -12,5 +12,5 @@
   "tooltip.packagedmultiblock.package.empty": "Use a PackagedAuto package on a MultiBlock Packager to create this.",
   "message.packagedmultiblock.converted": "Converted to %s.",
   "message.packagedmultiblock.invalid_package": "This package is missing valid multiblock data.",
-  "message.packagedmultiblock.no_matching_multiblock": "No matching Immersive Engineering multiblock was found for this package."
+  "message.packagedmultiblock.no_matching_multiblock": "No matching placeable multiblock was found for this package."
 }

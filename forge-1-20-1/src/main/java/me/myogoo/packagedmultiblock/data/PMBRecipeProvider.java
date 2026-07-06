@@ -16,7 +16,7 @@ public final class PMBRecipeProvider implements DataProvider {
     private final PackOutput.PathProvider recipePathProvider;
 
     public PMBRecipeProvider(PackOutput output) {
-        recipePathProvider = output.createPathProvider(PackOutput.Target.DATA_PACK, "recipe");
+        recipePathProvider = output.createPathProvider(PackOutput.Target.DATA_PACK, "recipes");
     }
 
     @Override
@@ -42,7 +42,7 @@ public final class PMBRecipeProvider implements DataProvider {
         recipe.add("key", key);
 
         JsonObject result = new JsonObject();
-        result.addProperty("id", PackagedMultiBlock.MODID + ":multiblock_packager");
+        result.addProperty("item", PackagedMultiBlock.MODID + ":multiblock_packager");
         result.addProperty("count", 1);
         recipe.add("result", result);
         return recipe;
