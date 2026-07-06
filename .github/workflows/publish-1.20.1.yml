@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          mod_version=$(grep -m1 '^mod_version=' gradle.properties | cut -d= -f2- | tr -d '\r')
+          mod_version=$(grep -m1 '^mod_version=' "$MODULE/gradle.properties" | cut -d= -f2- | tr -d '\r')
           version_type=$(grep -m1 '^mod_version_type=' "$MODULE/gradle.properties" | cut -d= -f2- | tr -d '\r' || true)
           version_type=${version_type:-beta}
           expected_tag="$MINECRAFT_VERSION-$mod_version"
@@ -96,6 +96,10 @@ jobs:
 
           curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+
+          dependencies: |
+            ae2(required){modrinth:XxWD5pD3}{curseforge:223794}
+            timeless-and-classics-zero(required){modrinth:SzzJttH8}{curseforge:1028108}
 
           files: ${{ steps.metadata.outputs.file }}
           name: ${{ env.MOD_NAME }} ${{ steps.metadata.outputs.mod_version }} for Minecraft ${{ env.MINECRAFT_VERSION }} (${{ env.PUBLISH_LOADER_NAME }})
