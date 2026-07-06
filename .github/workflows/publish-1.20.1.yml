@@ -98,8 +98,7 @@ jobs:
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
 
           dependencies: |
-            ae2(required){modrinth:XxWD5pD3}{curseforge:223794}
-            timeless-and-classics-zero(required){modrinth:SzzJttH8}{curseforge:1028108}
+            packagedauto(required){modrinth:ugIdhQx4}{curseforge:308380}
 
           files: ${{ steps.metadata.outputs.file }}
           name: ${{ env.MOD_NAME }} ${{ steps.metadata.outputs.mod_version }} for Minecraft ${{ env.MINECRAFT_VERSION }} (${{ env.PUBLISH_LOADER_NAME }})
