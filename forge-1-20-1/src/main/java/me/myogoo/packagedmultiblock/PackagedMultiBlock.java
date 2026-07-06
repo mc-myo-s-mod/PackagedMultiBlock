@@ -12,6 +12,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 import thelm.packagedauto.api.PackagedAutoApi;
 
@@ -20,7 +21,8 @@ public final class PackagedMultiBlock {
     public static final String MODID = "packagedmultiblock";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public PackagedMultiBlock(IEventBus modBus) {
+    public PackagedMultiBlock() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         PMBBlocks.register(modBus);
         PMBBlockEntities.register(modBus);
         PMBItems.register(modBus);

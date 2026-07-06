@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="${loader_version_range}"
+loaderVersion="*"
 license="${mod_license}"
 
 [[mods]]
@@ -15,37 +15,41 @@ config="packagedmultiblock.mixins.json"
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
-versionRange="${neo_version_range}"
+versionRange="*"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="minecraft"
 type="required"
-versionRange="${minecraft_version_range}"
+versionRange="*"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="immersiveengineering"
-type="required"
+type="optional"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="packagedauto"
 type="required"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="ae2"
 type="optional"
+versionRange="*"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="emi"
 type="optional"
+versionRange="*"
 ordering="AFTER"
 side="CLIENT"
