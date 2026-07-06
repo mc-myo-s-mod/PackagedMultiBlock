@@ -95,7 +95,6 @@ tasks.named('processResources', ProcessResources).configure {
 }
 
 tasks.named('jar', Jar).configure {
-    archiveClassifier = 'dev'
     finalizedBy 'reobfJar'
 }
 
