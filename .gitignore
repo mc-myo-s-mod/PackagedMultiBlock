@@ -23,4 +23,5 @@ src/generated/resources/.cache/
 # Packaged artifacts
 *.jar
 *.jar.original
+!gradle/wrapper/gradle-wrapper.jar
 repo/
