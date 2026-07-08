@@ -16,6 +16,10 @@ env:
   JAVA_VERSION: 21
   PUBLISH_LOADER_NAME: NeoForge
 
+concurrency:
+  group: publish-packagedmultiblock-1.21.1-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   publish:
     name: Publish 1.21.1 (NeoForge)
@@ -46,7 +50,7 @@ jobs:
       - name: Build release jar
         run: ./gradlew :${{ env.MODULE }}:build --no-daemon --stacktrace
 
-      - name: Read publish metadata
+      - name: Read and validate publish metadata
         id: metadata
         shell: bash
         env:
@@ -56,13 +60,58 @@ jobs:
         run: |
           set -euo pipefail
 
-          mod_version=$(grep -m1 '^mod_version=' "$MODULE/gradle.properties" | cut -d= -f2- | tr -d '\r')
-          version_type=$(grep -m1 '^mod_version_type=' "$MODULE/gradle.properties" | cut -d= -f2- | tr -d '\r' || true)
-          version_type=${version_type:-beta}
-          expected_tag="$MINECRAFT_VERSION-$mod_version"
+          props="$MODULE/gradle.properties"
+          if [ ! -f "$props" ]; then
+            echo "::error::Missing module properties file: $props"
+            exit 1
+          fi
 
-          if [ "$EVENT_NAME" = "release" ] && [ "$RELEASE_TAG" != "$expected_tag" ]; then
-            echo "::error::Release tag '$RELEASE_TAG' must be '$expected_tag'."
+          read_prop() {
+            local key="$1"
+            local default_value="${2:-}"
+            local value
+            value=$(grep -m1 "^${key}=" "$props" | cut -d= -f2- | tr -d '\r' || true)
+            if [ -z "$value" ]; then
+              value="$default_value"
+            fi
+            printf '%s' "$value"
+          }
+
+          mod_version=$(read_prop mod_version)
+          version_type=$(read_prop mod_version_type beta)
+          expected_tag="$MINECRAFT_VERSION-$mod_version"
+          file="$MODULE/build/libs/$MOD_NAME-$MINECRAFT_VERSION-$mod_version.jar"
+
+          if [ -z "$mod_version" ]; then
+            echo "::error::Missing mod_version in $props"
+            exit 1
+          fi
+
+          case "$version_type" in
+            alpha|beta|release) ;;
+            *)
+              echo "::error::mod_version_type must be alpha, beta, or release; got '$version_type'."
+              exit 1
+              ;;
+          esac
+
+          if [ "$EVENT_NAME" = "release" ]; then
+            if [ -z "$RELEASE_TAG" ]; then
+              echo "::error::Release event did not provide a tag name."
+              exit 1
+            fi
+            if [ "$RELEASE_TAG" != "$expected_tag" ]; then
+              echo "::error::Release tag '$RELEASE_TAG' must be '$expected_tag'."
+              exit 1
+            fi
+          else
+            echo "Manual publish run; expecting version tag '$expected_tag' if this is later published from a GitHub Release."
+          fi
+
+          if [ ! -f "$file" ]; then
+            echo "::error::Expected release jar was not produced: $file"
+            echo "Available jars:"
+            find "$MODULE/build/libs" -maxdepth 1 -type f -name '*.jar' -printf '  %f\n' | sort || true
             exit 1
           fi
 
@@ -74,8 +123,6 @@ jobs:
             changelog="$MOD_NAME $mod_version for Minecraft $MINECRAFT_VERSION ($PUBLISH_LOADER_NAME)."
           fi
 
-          file="$MODULE/build/libs/$MOD_NAME-$MINECRAFT_VERSION-$mod_version.jar"
-          test -f "$file"
           ls -lh "$file"
 
           {

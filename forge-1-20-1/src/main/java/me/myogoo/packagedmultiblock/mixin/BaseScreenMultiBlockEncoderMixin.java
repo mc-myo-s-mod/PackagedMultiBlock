@@ -22,7 +22,8 @@ public abstract class BaseScreenMultiBlockEncoderMixin {
         if (!(screen instanceof EncoderScreen encoderScreen) || !encoderScreen.menu.getCarried().isEmpty()) {
             return;
         }
-        if (slot.getSlotIndex() == MultiBlockPackageRecipeType.RESULT_SLOT
+        if (slot instanceof FalseCopySlot falseCopySlot
+                && falseCopySlot.slotIndex == MultiBlockPackageRecipeType.RESULT_SLOT
                 && encoderScreen.menu.patternItemHandler.recipeType != null
                 && encoderScreen.menu.patternItemHandler.recipeType.getName().equals(MultiBlockPackageRecipeType.NAME)) {
             ci.cancel();

@@ -11,6 +11,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import thelm.packagedauto.api.IPackageRecipeInfo;
+import thelm.packagedauto.integration.appeng.blockentity.AEPackagerBlockEntity;
+import thelm.packagedauto.integration.appeng.blockentity.AEPackagerExtensionBlockEntity;
 
 import java.util.List;
 
@@ -18,7 +20,10 @@ public final class PMBPackageTransferHelper {
     private PMBPackageTransferHelper() {}
 
     public static boolean moveOutputToAdjacentMultiBlockPackager(Level level, BlockPos sourcePos, IItemHandlerModifiable source, int outputSlot) {
-        if (level == null || source == null || outputSlot >= source.getSlots()) {
+        if (level == null || sourcePos == null || source == null || outputSlot >= source.getSlots()) {
+            return false;
+        }
+        if (isConnectedAEPackager(level.getBlockEntity(sourcePos))) {
             return false;
         }
 
@@ -41,6 +46,16 @@ public final class PMBPackageTransferHelper {
             ItemStack movedRemainder = packager.insertInputPackage(output.copy(), false);
             source.setStackInSlot(outputSlot, movedRemainder);
             return movedRemainder.isEmpty();
+        }
+        return false;
+    }
+
+    private static boolean isConnectedAEPackager(BlockEntity blockEntity) {
+        if (blockEntity instanceof AEPackagerBlockEntity packager) {
+            return packager.getMainNode().isActive();
+        }
+        if (blockEntity instanceof AEPackagerExtensionBlockEntity extension) {
+            return extension.getMainNode().isActive();
         }
         return false;
     }

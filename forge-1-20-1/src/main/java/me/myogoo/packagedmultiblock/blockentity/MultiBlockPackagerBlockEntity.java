@@ -28,6 +28,8 @@ import thelm.packagedauto.block.entity.BaseBlockEntity;
 import thelm.packagedauto.block.entity.PackagerBlockEntity;
 import thelm.packagedauto.block.entity.PackagerExtensionBlockEntity;
 import thelm.packagedauto.energy.EnergyStorage;
+import thelm.packagedauto.integration.appeng.blockentity.AEPackagerBlockEntity;
+import thelm.packagedauto.integration.appeng.blockentity.AEPackagerExtensionBlockEntity;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -213,7 +215,8 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
         for (Direction direction : Direction.values()) {
             BlockPos neighborPos = worldPosition.relative(direction);
             BlockEntity neighbor = level.getBlockEntity(neighborPos);
-            if (!(neighbor instanceof PackagerBlockEntity || neighbor instanceof PackagerExtensionBlockEntity)) {
+            if (isConnectedAEPackager(neighbor)
+                    || !(neighbor instanceof PackagerBlockEntity || neighbor instanceof PackagerExtensionBlockEntity)) {
                 continue;
             }
 
@@ -237,6 +240,16 @@ public class MultiBlockPackagerBlockEntity extends BaseBlockEntity {
             }
             return;
         }
+    }
+
+    private static boolean isConnectedAEPackager(BlockEntity blockEntity) {
+        if (blockEntity instanceof AEPackagerBlockEntity packager) {
+            return packager.getMainNode().isActive();
+        }
+        if (blockEntity instanceof AEPackagerExtensionBlockEntity extension) {
+            return extension.getMainNode().isActive();
+        }
+        return false;
     }
 
     private boolean canInsertInputPackage(ItemStack stack) {
